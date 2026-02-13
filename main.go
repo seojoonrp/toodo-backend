@@ -17,6 +17,11 @@ import (
 	"github.com/seojoonrp/toodo-backend/pkg/utils"
 )
 
+// @title Toodo Backend API
+// @version 1.0
+// @description 투우두의 백엔드 서버 API 문서입니다.
+// @host localhost:8080
+// @BasePath /api/v1
 func main() {
 	cfg := config.Load()
 	conn, err := sql.Open("pgx", cfg.DBURL)

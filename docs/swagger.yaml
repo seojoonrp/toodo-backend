@@ -1,0 +1,92 @@
+basePath: /api/v1
+definitions:
+  domain.RegisterRequest:
+    properties:
+      apple_refresh_token:
+        type: string
+      email:
+        type: string
+      nickname:
+        type: string
+      provider:
+        type: string
+      social_id:
+        type: string
+    required:
+    - email
+    - nickname
+    - provider
+    - social_id
+    type: object
+  domain.User:
+    properties:
+      agreed_at:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      is_agreed:
+        type: boolean
+      nickname:
+        type: string
+      provider:
+        type: string
+      social_id:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  utils.APIResponse:
+    properties:
+      code:
+        type: string
+      data: {}
+      success:
+        type: boolean
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: 투우두의 백엔드 서버 API 문서입니다.
+  title: Toodo Backend API
+  version: "1.0"
+paths:
+  /users:
+    post:
+      consumes:
+      - application/json
+      description: 새로운 유저를 등록합니다.
+      parameters:
+      - description: 회원가입 요청 정보
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/domain.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: 회원가입 성공
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.User'
+              type: object
+        "400":
+          description: 잘못된 요청 형식
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "409":
+          description: 이미 존재하는 유저
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 회원가입
+      tags:
+      - User
+swagger: "2.0"
