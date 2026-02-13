@@ -29,5 +29,5 @@ func (h *UserHandler) CreateUser(c echo.Context) error {
 		return err
 	}
 
-	return c.JSON(http.StatusCreated, user)
+	return utils.Success(c, http.StatusCreated, user)
 }

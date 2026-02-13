@@ -22,9 +22,12 @@ func GlobalErrorHandler(err error, c echo.Context) {
 		}
 	}
 
-	c.Logger().Error(err)
-
-	_ = c.JSON(code, map[string]string{"code": msg})
+	if !c.Response().Committed {
+		_ = c.JSON(code, APIResponse{
+			Success: false,
+			Code:    msg,
+		})
+	}
 }
 
 func Internal(err error, msg string) error {
