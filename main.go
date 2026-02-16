@@ -33,7 +33,9 @@ func main() {
 	}
 
 	userRepo := repository.NewUserRepository(conn)
+
 	userService := service.NewUserService(userRepo)
+
 	userHandler := handler.NewUserHandler(userService)
 
 	e := echo.New()

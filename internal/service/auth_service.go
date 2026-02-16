@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -26,7 +27,7 @@ func NewAuthService(userRepo domain.UserRepository) domain.AuthService {
 	return &authService{userRepo: userRepo}
 }
 
-func (s *authService) loginWithSocial(ctx context.Context, provider string, socialID string, email string) (*domain.AuthResponse, error) {
+func (s *authService) socialLogin(ctx context.Context, provider string, socialID string, email string) (*domain.AuthResponse, error) {
 	arg := sqlc.GetUserBySocialIDParams{
 		Provider: provider,
 		SocialID: socialID,
@@ -71,12 +72,17 @@ func (s *authService) LoginWithGoogle(ctx context.Context, req domain.GoogleLogi
 	socialID := payload.Subject
 	email, _ := payload.Claims["email"].(string)
 
-	return s.loginWithSocial(ctx, "GOOGLE", socialID, email)
+	return s.socialLogin(ctx, "GOOGLE", socialID, email)
 }
 
 func (s *authService) LoginWithKakao(ctx context.Context, req domain.KakaoLoginRequest) (*domain.AuthResponse, error) {
 	client := &http.Client{}
-	httpReq, _ := http.NewRequest("GET", "https://kapi.kakao.com/v2/user/me", nil)
+
+	httpReq, err := http.NewRequestWithContext(ctx, "GET", "https://kapi.kakao.com/v2/user/me", nil)
+	if err != nil {
+		return nil, utils.Internal(err, "FAILED_TO_CREATE_REQUEST")
+	}
+
 	httpReq.Header.Set("Authorization", "Bearer "+req.AccessToken)
 
 	resp, err := client.Do(httpReq)
@@ -85,10 +91,14 @@ func (s *authService) LoginWithKakao(ctx context.Context, req domain.KakaoLoginR
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusUnauthorized {
-		return nil, utils.Unauthorized(nil, "EXPIRED_KAKAO_TOKEN")
-	} else if resp.StatusCode != http.StatusOK {
-		return nil, utils.Internal(fmt.Errorf("status: %d", resp.StatusCode), "KAKAO_API_ERROR")
+	if resp.StatusCode != http.StatusOK {
+		bodyBytes, _ := io.ReadAll(resp.Body)
+		errDetail := fmt.Errorf("status: %d, body: %s", resp.StatusCode, string(bodyBytes))
+
+		if resp.StatusCode == http.StatusUnauthorized {
+			return nil, utils.Unauthorized(errDetail, "EXPIRED_KAKAO_TOKEN")
+		}
+		return nil, utils.Internal(errDetail, "KAKAO_API_ERROR")
 	}
 
 	var kakaoRes struct {
@@ -104,7 +114,7 @@ func (s *authService) LoginWithKakao(ctx context.Context, req domain.KakaoLoginR
 	socialID := strconv.FormatInt(kakaoRes.ID, 10)
 	email := kakaoRes.KakaoAccount.Email
 
-	return s.loginWithSocial(ctx, "KAKAO", socialID, email)
+	return s.socialLogin(ctx, "KAKAO", socialID, email)
 }
 
 func (s *authService) LoginWithApple(ctx context.Context, req domain.AppleLoginRequest) (*domain.AuthResponse, error) {
@@ -117,7 +127,7 @@ func (s *authService) LoginWithApple(ctx context.Context, req domain.AppleLoginR
 	socialID, _ := claims["sub"].(string)
 	email, _ := claims["email"].(string)
 
-	res, err := s.loginWithSocial(ctx, "APPLE", socialID, email)
+	res, err := s.socialLogin(ctx, "APPLE", socialID, email)
 	if err != nil {
 		return nil, err
 	}

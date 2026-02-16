@@ -14,5 +14,8 @@ func RegisterRoutes(e *echo.Echo, userHandler *UserHandler) {
 	v1 := e.Group("/api/v1")
 
 	userGroup := v1.Group("/users")
-	userGroup.POST("", userHandler.CreateUser)
+	userGroup.PATCH("/me/terms", userHandler.AgreeToTerms)
+	userGroup.PATCH("/me/profile", userHandler.SetProfile)
+	userGroup.GET("/me", userHandler.GetMe)
+	userGroup.DELETE("/me", userHandler.DeleteMe)
 }

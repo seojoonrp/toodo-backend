@@ -18,31 +18,6 @@ func NewUserHandler(svc domain.UserService) *UserHandler {
 	return &UserHandler{svc: svc}
 }
 
-// CreateUser 유저 최초 생성 API
-// @Summary 유저 최초 생성
-// 소셜 로그인 직후 필수 정보만으로 유저를 생성합니다.
-// @Tags User
-// @Accept json
-// @Produce json
-// @Param request body domain.CreateUserRequest true "유저 생성 요청 정보"
-// @Success 201 {object} utils.APIResponse{data=domain.User} "생성 성공"
-// @Failure 400 {object} utils.APIResponse "잘못된 요청 형식"
-// @Failure 500 {object} utils.APIResponse "서버 내부 오류"
-// @Router /users [post]
-func (h *UserHandler) CreateUser(c echo.Context) error {
-	var req domain.CreateUserRequest
-	if err := c.Bind(&req); err != nil {
-		return utils.BadRequest(err, "INVALID_JSON_FORMAT")
-	}
-
-	user, err := h.svc.CreateBasicUser(c.Request().Context(), req)
-	if err != nil {
-		return err
-	}
-
-	return utils.Success(c, http.StatusCreated, user)
-}
-
 // AgreeToTerms 약관 동의 API
 // @Summary 약관 동의
 // 헤더의 JWT 토큰을 기반으로 해당 유저의 약관 동의 상태를 업데이트합니다.

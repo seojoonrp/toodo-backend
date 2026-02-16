@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
 
 	"github.com/MicahParks/keyfunc/v3"
@@ -16,11 +17,24 @@ import (
 	"github.com/seojoonrp/toodo-backend/internal/config"
 )
 
+var (
+	appleJWKS keyfunc.Keyfunc
+	jwksOnce  sync.Once
+	jwksErr   error
+)
+
+func getAppleJWKS() (keyfunc.Keyfunc, error) {
+	jwksOnce.Do(func() {
+		appleJWKSURL := "https://appleid.apple.com/auth/keys"
+		appleJWKS, jwksErr = keyfunc.NewDefault([]string{appleJWKSURL})
+	})
+	return appleJWKS, jwksErr
+}
+
 func VerifyAppleToken(identityToken string, clientID string) (jwt.MapClaims, error) {
-	appleJWKSURL := "https://appleid.apple.com/auth/keys"
-	k, err := keyfunc.NewDefault([]string{appleJWKSURL})
+	k, err := getAppleJWKS()
 	if err != nil {
-		return nil, Internal(err, "FAILED_TO_CREATE_KEYFUNC")
+		return nil, Internal(err, "FAILED_TO_FETCH_APPLE_JWKS")
 	}
 
 	token, err := jwt.Parse(identityToken, k.Keyfunc)

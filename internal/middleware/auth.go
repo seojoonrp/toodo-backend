@@ -21,6 +21,9 @@ func Auth(secretKey string) echo.MiddlewareFunc {
 
 			tokenString := strings.TrimPrefix(authHeader, "Bearer ")
 			token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
+				if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+					return nil, utils.Unauthorized(errors.New("unexpected signing method"), "UNEXPECTED_SIGNING_METHOD")
+				}
 				return []byte(secretKey), nil
 			})
 

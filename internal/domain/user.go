@@ -21,7 +21,6 @@ type UserRepository interface {
 }
 
 type UserService interface {
-	CreateBasicUser(ctx context.Context, req CreateUserRequest) (*User, error)
 	AgreeToTerms(ctx context.Context, userID string) (*User, error)
 	SetProfile(ctx context.Context, userID string, req SetProfileRequest) (*User, error)
 	GetUserByID(ctx context.Context, userID string) (*User, error)

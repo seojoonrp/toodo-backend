@@ -20,21 +20,6 @@ func NewUserService(repo domain.UserRepository) domain.UserService {
 	return &userService{repo: repo}
 }
 
-func (s *userService) CreateBasicUser(ctx context.Context, req domain.CreateUserRequest) (*domain.User, error) {
-	arg := sqlc.CreateUserParams{
-		Email:             sql.NullString{String: req.Email, Valid: req.Email != ""},
-		Provider:          req.Provider,
-		SocialID:          req.SocialID,
-		AppleRefreshToken: utils.PtrToNullString(req.AppleRefreshToken),
-	}
-
-	user, err := s.repo.CreateUser(ctx, arg)
-	if err != nil {
-		return nil, utils.Internal(err, "DB_ERROR")
-	}
-	return user, nil
-}
-
 func (s *userService) AgreeToTerms(ctx context.Context, userID string) (*domain.User, error) {
 	parsedID, err := uuid.Parse(userID)
 	if err != nil {
