@@ -2,7 +2,7 @@
 // versions:
 //   sqlc v1.30.0
 
-package db
+package sqlc
 
 import (
 	"database/sql"
@@ -128,7 +128,7 @@ type TodoLike struct {
 type User struct {
 	ID                uuid.UUID      `json:"id"`
 	Email             sql.NullString `json:"email"`
-	Nickname          string         `json:"nickname"`
+	Nickname          sql.NullString `json:"nickname"`
 	Provider          string         `json:"provider"`
 	SocialID          string         `json:"social_id"`
 	IsAgreed          bool           `json:"is_agreed"`
@@ -136,4 +136,5 @@ type User struct {
 	AppleRefreshToken sql.NullString `json:"apple_refresh_token"`
 	CreatedAt         time.Time      `json:"created_at"`
 	UpdatedAt         time.Time      `json:"updated_at"`
+	ProfileColor      string         `json:"profile_color"`
 }

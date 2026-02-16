@@ -14,7 +14,7 @@ import (
 	"github.com/seojoonrp/toodo-backend/internal/handler"
 	"github.com/seojoonrp/toodo-backend/internal/repository"
 	"github.com/seojoonrp/toodo-backend/internal/service"
-	"github.com/seojoonrp/toodo-backend/pkg/utils"
+	"github.com/seojoonrp/toodo-backend/pkg/apperr"
 )
 
 // @title Toodo Backend API
@@ -37,7 +37,7 @@ func main() {
 	userHandler := handler.NewUserHandler(userService)
 
 	e := echo.New()
-	e.HTTPErrorHandler = utils.GlobalErrorHandler
+	e.HTTPErrorHandler = apperr.GlobalErrorHandler
 	e.Use(middleware.LoggerWithConfig(middleware.LoggerConfig{
 		Format: "[\033[32m${time_rfc3339}\033[0m] ${status} | ${latency_human} | ${method} ${uri}\n",
 	}))
