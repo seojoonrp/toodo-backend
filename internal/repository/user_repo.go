@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/seojoonrp/toodo-backend/internal/db/sqlc"
 	"github.com/seojoonrp/toodo-backend/internal/domain"
-	"github.com/seojoonrp/toodo-backend/pkg/apperr"
+	"github.com/seojoonrp/toodo-backend/pkg/utils"
 )
 
 type userRepo struct {
@@ -73,13 +73,13 @@ func (r *userRepo) DeleteUser(ctx context.Context, id uuid.UUID) error {
 func toDomainUser(dbUser sqlc.User) *domain.User {
 	return &domain.User{
 		ID:           dbUser.ID.String(),
-		Email:        apperr.NullStringToPtr(dbUser.Email),
-		Nickname:     apperr.NullStringToPtr(dbUser.Nickname),
+		Email:        utils.NullStringToPtr(dbUser.Email),
+		Nickname:     utils.NullStringToPtr(dbUser.Nickname),
 		ProfileColor: dbUser.ProfileColor,
 		Provider:     dbUser.Provider,
 		SocialID:     dbUser.SocialID,
 		IsAgreed:     dbUser.IsAgreed,
-		AgreedAt:     apperr.NullTimeToPtr(dbUser.AgreedAt),
+		AgreedAt:     utils.NullTimeToPtr(dbUser.AgreedAt),
 		CreatedAt:    dbUser.CreatedAt,
 		UpdatedAt:    dbUser.UpdatedAt,
 	}

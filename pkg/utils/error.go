@@ -1,6 +1,6 @@
-// pkg/apperr/error.go
+// pkg/utils/error.go
 
-package apperr
+package utils
 
 import (
 	"fmt"

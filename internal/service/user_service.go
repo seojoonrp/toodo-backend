@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/seojoonrp/toodo-backend/internal/db/sqlc"
 	"github.com/seojoonrp/toodo-backend/internal/domain"
-	"github.com/seojoonrp/toodo-backend/pkg/apperr"
+	"github.com/seojoonrp/toodo-backend/pkg/utils"
 )
 
 type userService struct {
@@ -25,12 +25,12 @@ func (s *userService) CreateBasicUser(ctx context.Context, req domain.CreateUser
 		Email:             sql.NullString{String: req.Email, Valid: req.Email != ""},
 		Provider:          req.Provider,
 		SocialID:          req.SocialID,
-		AppleRefreshToken: apperr.PtrToNullString(req.AppleRefreshToken),
+		AppleRefreshToken: utils.PtrToNullString(req.AppleRefreshToken),
 	}
 
 	user, err := s.repo.CreateUser(ctx, arg)
 	if err != nil {
-		return nil, apperr.Internal(err, "DB_ERROR")
+		return nil, utils.Internal(err, "DB_ERROR")
 	}
 	return user, nil
 }
@@ -38,12 +38,12 @@ func (s *userService) CreateBasicUser(ctx context.Context, req domain.CreateUser
 func (s *userService) AgreeToTerms(ctx context.Context, userID string) (*domain.User, error) {
 	parsedID, err := uuid.Parse(userID)
 	if err != nil {
-		return nil, apperr.BadRequest(err, "INVALID_UUID")
+		return nil, utils.BadRequest(err, "INVALID_UUID")
 	}
 
 	user, err := s.repo.AgreeToTerms(ctx, parsedID)
 	if err != nil {
-		return nil, apperr.Internal(err, "DB_ERROR")
+		return nil, utils.Internal(err, "DB_ERROR")
 	}
 	return user, nil
 }
@@ -51,7 +51,7 @@ func (s *userService) AgreeToTerms(ctx context.Context, userID string) (*domain.
 func (s *userService) SetProfile(ctx context.Context, userID string, req domain.SetProfileRequest) (*domain.User, error) {
 	parsedID, err := uuid.Parse(userID)
 	if err != nil {
-		return nil, apperr.BadRequest(err, "INVALID_UUID")
+		return nil, utils.BadRequest(err, "INVALID_UUID")
 	}
 
 	arg := sqlc.SetUserProfileParams{
@@ -62,7 +62,7 @@ func (s *userService) SetProfile(ctx context.Context, userID string, req domain.
 
 	user, err := s.repo.SetUserProfile(ctx, arg)
 	if err != nil {
-		return nil, apperr.Internal(err, "DB_ERROR")
+		return nil, utils.Internal(err, "DB_ERROR")
 	}
 	return user, nil
 }
@@ -70,15 +70,15 @@ func (s *userService) SetProfile(ctx context.Context, userID string, req domain.
 func (s *userService) GetUserByID(ctx context.Context, userID string) (*domain.User, error) {
 	parsedID, err := uuid.Parse(userID)
 	if err != nil {
-		return nil, apperr.BadRequest(err, "INVALID_UUID")
+		return nil, utils.BadRequest(err, "INVALID_UUID")
 	}
 
 	user, err := s.repo.GetUserByID(ctx, parsedID)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, apperr.NotFound(err, "USER_NOT_FOUND")
+			return nil, utils.NotFound(err, "USER_NOT_FOUND")
 		}
-		return nil, apperr.Internal(err, "DB_ERROR")
+		return nil, utils.Internal(err, "DB_ERROR")
 	}
 	return user, nil
 }
@@ -86,12 +86,12 @@ func (s *userService) GetUserByID(ctx context.Context, userID string) (*domain.U
 func (s *userService) DeleteUser(ctx context.Context, userID string) error {
 	parsedID, err := uuid.Parse(userID)
 	if err != nil {
-		return apperr.BadRequest(err, "INVALID_UUID")
+		return utils.BadRequest(err, "INVALID_UUID")
 	}
 
 	err = s.repo.DeleteUser(ctx, parsedID)
 	if err != nil {
-		return apperr.Internal(err, "DB_ERROR")
+		return utils.Internal(err, "DB_ERROR")
 	}
 	return nil
 }

@@ -7,7 +7,6 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/seojoonrp/toodo-backend/internal/domain"
-	"github.com/seojoonrp/toodo-backend/pkg/apperr"
 	"github.com/seojoonrp/toodo-backend/pkg/utils"
 )
 
@@ -33,7 +32,7 @@ func NewUserHandler(svc domain.UserService) *UserHandler {
 func (h *UserHandler) CreateUser(c echo.Context) error {
 	var req domain.CreateUserRequest
 	if err := c.Bind(&req); err != nil {
-		return apperr.BadRequest(err, "INVALID_JSON_FORMAT")
+		return utils.BadRequest(err, "INVALID_JSON_FORMAT")
 	}
 
 	user, err := h.svc.CreateBasicUser(c.Request().Context(), req)
@@ -84,7 +83,7 @@ func (h *UserHandler) SetProfile(c echo.Context) error {
 
 	var req domain.SetProfileRequest
 	if err := c.Bind(&req); err != nil {
-		return apperr.BadRequest(err, "INVALID_JSON_FORMAT")
+		return utils.BadRequest(err, "INVALID_JSON_FORMAT")
 	}
 
 	user, err := h.svc.SetProfile(c.Request().Context(), userID, req)

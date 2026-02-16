@@ -14,7 +14,7 @@ import (
 	"github.com/seojoonrp/toodo-backend/internal/handler"
 	"github.com/seojoonrp/toodo-backend/internal/repository"
 	"github.com/seojoonrp/toodo-backend/internal/service"
-	"github.com/seojoonrp/toodo-backend/pkg/apperr"
+	"github.com/seojoonrp/toodo-backend/pkg/utils"
 )
 
 // @title Toodo Backend API
@@ -23,8 +23,8 @@ import (
 // @host localhost:8080
 // @BasePath /api/v1
 func main() {
-	cfg := config.Load()
-	conn, err := sql.Open("pgx", cfg.DBURL)
+	config.Load()
+	conn, err := sql.Open("pgx", config.AppConfig.DBURL)
 	if err != nil {
 		log.Fatalf("Failed to connect to the database: %v", err)
 	}
@@ -37,13 +37,10 @@ func main() {
 	userHandler := handler.NewUserHandler(userService)
 
 	e := echo.New()
-	e.HTTPErrorHandler = apperr.GlobalErrorHandler
-	e.Use(middleware.LoggerWithConfig(middleware.LoggerConfig{
-		Format: "[\033[32m${time_rfc3339}\033[0m] ${status} | ${latency_human} | ${method} ${uri}\n",
-	}))
+	e.HTTPErrorHandler = utils.GlobalErrorHandler
 	e.Use(middleware.Recover())
 
 	handler.RegisterRoutes(e, userHandler)
 
-	e.Logger.Fatal(e.Start(":" + cfg.Port))
+	e.Logger.Fatal(e.Start(":" + config.AppConfig.Port))
 }

@@ -17,7 +17,6 @@ const docTemplate = `{
     "paths": {
         "/users": {
             "post": {
-                "description": "새로운 유저를 등록합니다.",
                 "consumes": [
                     "application/json"
                 ],
@@ -27,21 +26,21 @@ const docTemplate = `{
                 "tags": [
                     "User"
                 ],
-                "summary": "회원가입",
+                "summary": "유저 최초 생성",
                 "parameters": [
                     {
-                        "description": "회원가입 요청 정보",
-                        "name": "user",
+                        "description": "유저 생성 요청 정보",
+                        "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/domain.RegisterRequest"
+                            "$ref": "#/definitions/domain.CreateUserRequest"
                         }
                     }
                 ],
                 "responses": {
                     "201": {
-                        "description": "회원가입 성공",
+                        "description": "생성 성공",
                         "schema": {
                             "allOf": [
                                 {
@@ -64,8 +63,214 @@ const docTemplate = `{
                             "$ref": "#/definitions/utils.APIResponse"
                         }
                     },
-                    "409": {
-                        "description": "이미 존재하는 유저",
+                    "500": {
+                        "description": "서버 내부 오류",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "현재 로그인한 유저의 상세 정보를 조회합니다.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "User"
+                ],
+                "summary": "내 정보 조회",
+                "responses": {
+                    "200": {
+                        "description": "조회 성공",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/utils.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.User"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "인증 실패",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "유저를 찾을 수 없음",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "현재 로그인한 유저의 계정과 연관된 모든 데이터를 삭제합니다.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "User"
+                ],
+                "summary": "회원 탈퇴",
+                "responses": {
+                    "204": {
+                        "description": "탈퇴 성공 (데이터 없음)"
+                    },
+                    "401": {
+                        "description": "인증 실패",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "서버 내부 오류",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me/profile": {
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "User"
+                ],
+                "summary": "프로필 설정",
+                "parameters": [
+                    {
+                        "description": "프로필 설정 요청 정보",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/domain.SetProfileRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "설정 완료",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/utils.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.User"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "잘못된 요청 형식",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "인증 실패",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "서버 내부 오류",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me/terms": {
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "User"
+                ],
+                "summary": "약관 동의",
+                "responses": {
+                    "200": {
+                        "description": "동의 완료",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/utils.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.User"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "인증 실패",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "서버 내부 오류",
                         "schema": {
                             "$ref": "#/definitions/utils.APIResponse"
                         }
@@ -75,11 +280,9 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "domain.RegisterRequest": {
+        "domain.CreateUserRequest": {
             "type": "object",
             "required": [
-                "email",
-                "nickname",
                 "provider",
                 "social_id"
             ],
@@ -90,13 +293,25 @@ const docTemplate = `{
                 "email": {
                     "type": "string"
                 },
-                "nickname": {
-                    "type": "string"
-                },
                 "provider": {
                     "type": "string"
                 },
                 "social_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.SetProfileRequest": {
+            "type": "object",
+            "required": [
+                "nickname",
+                "profile_color"
+            ],
+            "properties": {
+                "nickname": {
+                    "type": "string"
+                },
+                "profile_color": {
                     "type": "string"
                 }
             }
@@ -120,6 +335,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "nickname": {
+                    "type": "string"
+                },
+                "profile_color": {
                     "type": "string"
                 },
                 "provider": {
