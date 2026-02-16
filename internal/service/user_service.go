@@ -33,7 +33,7 @@ func (s *userService) AgreeToTerms(ctx context.Context, userID string) (*domain.
 }
 
 func (s *userService) SetProfile(ctx context.Context, userID string, req domain.SetProfileRequest) (*domain.User, error) {
-	user, err := s.repo.SetUserProfile(ctx, userID, req.Nickname, req.ProfileColor)
+	user, err := s.repo.SetProfile(ctx, userID, req.Nickname, req.ProfileColor)
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalidUUID) {
 			return nil, utils.BadRequest(err, "INVALID_USER_ID")
@@ -46,8 +46,8 @@ func (s *userService) SetProfile(ctx context.Context, userID string, req domain.
 	return user, nil
 }
 
-func (s *userService) GetUserByID(ctx context.Context, userID string) (*domain.User, error) {
-	user, err := s.repo.GetUserByID(ctx, userID)
+func (s *userService) GetByID(ctx context.Context, userID string) (*domain.User, error) {
+	user, err := s.repo.GetByID(ctx, userID)
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalidUUID) {
 			return nil, utils.BadRequest(err, "INVALID_USER_ID")
@@ -60,8 +60,8 @@ func (s *userService) GetUserByID(ctx context.Context, userID string) (*domain.U
 	return user, nil
 }
 
-func (s *userService) DeleteUser(ctx context.Context, userID string) error {
-	err := s.repo.DeleteUser(ctx, userID)
+func (s *userService) Delete(ctx context.Context, userID string) error {
+	err := s.repo.Delete(ctx, userID)
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalidUUID) {
 			return utils.BadRequest(err, "INVALID_USER_ID")

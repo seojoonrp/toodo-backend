@@ -26,10 +26,10 @@ func NewAuthService(userRepo domain.UserRepository) domain.AuthService {
 }
 
 func (s *authService) socialLogin(ctx context.Context, provider string, socialID string, email string) (*domain.AuthResponse, error) {
-	user, err := s.userRepo.GetUserBySocialID(ctx, provider, socialID)
+	user, err := s.userRepo.GetBySocial(ctx, provider, socialID)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
-			user, err = s.userRepo.CreateUser(ctx, email, provider, socialID)
+			user, err = s.userRepo.Create(ctx, email, provider, socialID)
 			if err != nil {
 				return nil, utils.Internal(err, "FAILED_TO_CREATE_USER")
 			}
@@ -38,7 +38,7 @@ func (s *authService) socialLogin(ctx context.Context, provider string, socialID
 		}
 	}
 
-	signedToken, err := utils.GenerateToken(user.ID)
+	signedToken, err := utils.GenerateJWTToken(user.ID)
 	if err != nil {
 		return nil, utils.Internal(err, "FAILED_TO_GENERATE_TOKEN")
 	}
@@ -49,7 +49,7 @@ func (s *authService) socialLogin(ctx context.Context, provider string, socialID
 	}, nil
 }
 
-func (s *authService) LoginWithGoogle(ctx context.Context, req domain.GoogleLoginRequest) (*domain.AuthResponse, error) {
+func (s *authService) GoogleLogin(ctx context.Context, req domain.GoogleLoginRequest) (*domain.AuthResponse, error) {
 	webClientID := config.AppConfig.GoogleWebClientID
 
 	payload, err := idtoken.Validate(ctx, req.IDToken, webClientID)
@@ -63,7 +63,7 @@ func (s *authService) LoginWithGoogle(ctx context.Context, req domain.GoogleLogi
 	return s.socialLogin(ctx, "GOOGLE", socialID, email)
 }
 
-func (s *authService) LoginWithKakao(ctx context.Context, req domain.KakaoLoginRequest) (*domain.AuthResponse, error) {
+func (s *authService) KakaoLogin(ctx context.Context, req domain.KakaoLoginRequest) (*domain.AuthResponse, error) {
 	client := &http.Client{}
 
 	httpReq, err := http.NewRequestWithContext(ctx, "GET", "https://kapi.kakao.com/v2/user/me", nil)
@@ -105,7 +105,7 @@ func (s *authService) LoginWithKakao(ctx context.Context, req domain.KakaoLoginR
 	return s.socialLogin(ctx, "KAKAO", socialID, email)
 }
 
-func (s *authService) LoginWithApple(ctx context.Context, req domain.AppleLoginRequest) (*domain.AuthResponse, error) {
+func (s *authService) AppleLogin(ctx context.Context, req domain.AppleLoginRequest) (*domain.AuthResponse, error) {
 	clientID := config.AppConfig.AppleBundleID
 	claims, err := utils.VerifyAppleToken(req.IdentityToken, clientID)
 	if err != nil {

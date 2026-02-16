@@ -9,8 +9,9 @@
     "host": "localhost:8080",
     "basePath": "/api/v1",
     "paths": {
-        "/users": {
+        "/auth/apple": {
             "post": {
+                "description": "애플 Identity 토큰을 검증하고 로그인 또는 회원가입을 처리합니다.",
                 "consumes": [
                     "application/json"
                 ],
@@ -18,23 +19,23 @@
                     "application/json"
                 ],
                 "tags": [
-                    "User"
+                    "Auth"
                 ],
-                "summary": "유저 최초 생성",
+                "summary": "애플 로그인",
                 "parameters": [
                     {
-                        "description": "유저 생성 요청 정보",
+                        "description": "애플 로그인 요청 정보",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/domain.CreateUserRequest"
+                            "$ref": "#/definitions/domain.AppleLoginRequest"
                         }
                     }
                 ],
                 "responses": {
-                    "201": {
-                        "description": "생성 성공",
+                    "200": {
+                        "description": "로그인 성공",
                         "schema": {
                             "allOf": [
                                 {
@@ -44,7 +45,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/domain.User"
+                                            "$ref": "#/definitions/domain.AuthResponse"
                                         }
                                     }
                                 }
@@ -53,6 +54,140 @@
                     },
                     "400": {
                         "description": "잘못된 요청 형식",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "유효하지 않은 애플 토큰",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "서버 내부 오류",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/google": {
+            "post": {
+                "description": "구글 ID 토큰을 검증하고 로그인 또는 회원가입을 처리합니다.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "구글 로그인",
+                "parameters": [
+                    {
+                        "description": "구글 로그인 요청 정보",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/domain.GoogleLoginRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "로그인 성공",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/utils.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.AuthResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "잘못된 요청 형식",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "유효하지 않은 토큰",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "서버 내부 오류",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/kakao": {
+            "post": {
+                "description": "카카오 액세스 토큰을 검증하고 로그인 또는 회원가입을 처리합니다.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "카카오 로그인",
+                "parameters": [
+                    {
+                        "description": "카카오 로그인 요청 정보",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/domain.KakaoLoginRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "로그인 성공",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/utils.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.AuthResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "잘못된 요청 형식",
+                        "schema": {
+                            "$ref": "#/definitions/utils.APIResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "만료되거나 유효하지 않은 카카오 토큰",
                         "schema": {
                             "$ref": "#/definitions/utils.APIResponse"
                         }
@@ -274,23 +409,49 @@
         }
     },
     "definitions": {
-        "domain.CreateUserRequest": {
+        "domain.AppleLoginRequest": {
             "type": "object",
             "required": [
-                "provider",
-                "social_id"
+                "identity_token"
             ],
             "properties": {
-                "apple_refresh_token": {
+                "authorization_code": {
                     "type": "string"
                 },
-                "email": {
+                "identity_token": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.AuthResponse": {
+            "type": "object",
+            "properties": {
+                "token": {
                     "type": "string"
                 },
-                "provider": {
+                "user": {
+                    "$ref": "#/definitions/domain.User"
+                }
+            }
+        },
+        "domain.GoogleLoginRequest": {
+            "type": "object",
+            "required": [
+                "id_token"
+            ],
+            "properties": {
+                "id_token": {
                     "type": "string"
-                },
-                "social_id": {
+                }
+            }
+        },
+        "domain.KakaoLoginRequest": {
+            "type": "object",
+            "required": [
+                "access_token"
+            ],
+            "properties": {
+                "access_token": {
                     "type": "string"
                 }
             }

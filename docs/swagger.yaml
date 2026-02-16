@@ -1,18 +1,34 @@
 basePath: /api/v1
 definitions:
-  domain.CreateUserRequest:
+  domain.AppleLoginRequest:
     properties:
-      apple_refresh_token:
+      authorization_code:
         type: string
-      email:
-        type: string
-      provider:
-        type: string
-      social_id:
+      identity_token:
         type: string
     required:
-    - provider
-    - social_id
+    - identity_token
+    type: object
+  domain.AuthResponse:
+    properties:
+      token:
+        type: string
+      user:
+        $ref: '#/definitions/domain.User'
+    type: object
+  domain.GoogleLoginRequest:
+    properties:
+      id_token:
+        type: string
+    required:
+    - id_token
+    type: object
+  domain.KakaoLoginRequest:
+    properties:
+      access_token:
+        type: string
+    required:
+    - access_token
     type: object
   domain.SetProfileRequest:
     properties:
@@ -62,40 +78,123 @@ info:
   title: Toodo Backend API
   version: "1.0"
 paths:
-  /users:
+  /auth/apple:
     post:
       consumes:
       - application/json
+      description: 애플 Identity 토큰을 검증하고 로그인 또는 회원가입을 처리합니다.
       parameters:
-      - description: 유저 생성 요청 정보
+      - description: 애플 로그인 요청 정보
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/domain.CreateUserRequest'
+          $ref: '#/definitions/domain.AppleLoginRequest'
       produces:
       - application/json
       responses:
-        "201":
-          description: 생성 성공
+        "200":
+          description: 로그인 성공
           schema:
             allOf:
             - $ref: '#/definitions/utils.APIResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/domain.User'
+                  $ref: '#/definitions/domain.AuthResponse'
               type: object
         "400":
           description: 잘못된 요청 형식
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "401":
+          description: 유효하지 않은 애플 토큰
           schema:
             $ref: '#/definitions/utils.APIResponse'
         "500":
           description: 서버 내부 오류
           schema:
             $ref: '#/definitions/utils.APIResponse'
-      summary: 유저 최초 생성
+      summary: 애플 로그인
       tags:
-      - User
+      - Auth
+  /auth/google:
+    post:
+      consumes:
+      - application/json
+      description: 구글 ID 토큰을 검증하고 로그인 또는 회원가입을 처리합니다.
+      parameters:
+      - description: 구글 로그인 요청 정보
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.GoogleLoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 로그인 성공
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.AuthResponse'
+              type: object
+        "400":
+          description: 잘못된 요청 형식
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "401":
+          description: 유효하지 않은 토큰
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "500":
+          description: 서버 내부 오류
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 구글 로그인
+      tags:
+      - Auth
+  /auth/kakao:
+    post:
+      consumes:
+      - application/json
+      description: 카카오 액세스 토큰을 검증하고 로그인 또는 회원가입을 처리합니다.
+      parameters:
+      - description: 카카오 로그인 요청 정보
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.KakaoLoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 로그인 성공
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.AuthResponse'
+              type: object
+        "400":
+          description: 잘못된 요청 형식
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "401":
+          description: 만료되거나 유효하지 않은 카카오 토큰
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "500":
+          description: 서버 내부 오류
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      summary: 카카오 로그인
+      tags:
+      - Auth
   /users/me:
     delete:
       consumes:

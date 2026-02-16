@@ -83,7 +83,7 @@ func (h *UserHandler) SetProfile(c echo.Context) error {
 func (h *UserHandler) GetMe(c echo.Context) error {
 	userID := c.Get("userID").(string)
 
-	user, err := h.svc.GetUserByID(c.Request().Context(), userID)
+	user, err := h.svc.GetByID(c.Request().Context(), userID)
 	if err != nil {
 		return err
 	}
@@ -105,7 +105,7 @@ func (h *UserHandler) GetMe(c echo.Context) error {
 func (h *UserHandler) DeleteMe(c echo.Context) error {
 	userID := c.Get("userID").(string)
 
-	err := h.svc.DeleteUser(c.Request().Context(), userID)
+	err := h.svc.Delete(c.Request().Context(), userID)
 	if err != nil {
 		return err
 	}

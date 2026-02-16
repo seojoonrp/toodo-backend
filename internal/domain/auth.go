@@ -5,9 +5,9 @@ package domain
 import "context"
 
 type AuthService interface {
-	LoginWithGoogle(ctx context.Context, req GoogleLoginRequest) (*AuthResponse, error)
-	LoginWithKakao(ctx context.Context, req KakaoLoginRequest) (*AuthResponse, error)
-	LoginWithApple(ctx context.Context, req AppleLoginRequest) (*AuthResponse, error)
+	GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*AuthResponse, error)
+	KakaoLogin(ctx context.Context, req KakaoLoginRequest) (*AuthResponse, error)
+	AppleLogin(ctx context.Context, req AppleLoginRequest) (*AuthResponse, error)
 }
 
 type AuthResponse struct {

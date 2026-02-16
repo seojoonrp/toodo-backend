@@ -22,7 +22,7 @@ func NewUserRepository(conn *sql.DB) domain.UserRepository {
 	}
 }
 
-func (r *userRepo) CreateUser(ctx context.Context, email string, provider string, socialID string) (*domain.User, error) {
+func (r *userRepo) Create(ctx context.Context, email string, provider string, socialID string) (*domain.User, error) {
 	arg := sqlc.CreateUserParams{
 		Email:    utils.StringToNullString(email),
 		Provider: provider,
@@ -48,7 +48,7 @@ func (r *userRepo) AgreeToTerms(ctx context.Context, id string) (*domain.User, e
 	return toDomainUser(dbUser), nil
 }
 
-func (r *userRepo) GetUserByID(ctx context.Context, id string) (*domain.User, error) {
+func (r *userRepo) GetByID(ctx context.Context, id string) (*domain.User, error) {
 	parsedID, err := uuid.Parse(id)
 	if err != nil {
 		return nil, domain.ErrInvalidUUID
@@ -64,7 +64,7 @@ func (r *userRepo) GetUserByID(ctx context.Context, id string) (*domain.User, er
 	return toDomainUser(dbUser), nil
 }
 
-func (r *userRepo) GetUserBySocialID(ctx context.Context, provider string, socialID string) (*domain.User, error) {
+func (r *userRepo) GetBySocial(ctx context.Context, provider string, socialID string) (*domain.User, error) {
 	arg := sqlc.GetUserBySocialIDParams{
 		Provider: provider,
 		SocialID: socialID,
@@ -80,7 +80,7 @@ func (r *userRepo) GetUserBySocialID(ctx context.Context, provider string, socia
 	return toDomainUser(dbUser), nil
 }
 
-func (r *userRepo) SetUserProfile(ctx context.Context, id string, nickname string, profileColor string) (*domain.User, error) {
+func (r *userRepo) SetProfile(ctx context.Context, id string, nickname string, profileColor string) (*domain.User, error) {
 	parsedID, err := uuid.Parse(id)
 	if err != nil {
 		return nil, domain.ErrInvalidUUID
@@ -116,7 +116,7 @@ func (r *userRepo) UpdateAppleRefreshToken(ctx context.Context, id string, token
 	return r.queries.UpdateAppleRefreshToken(ctx, arg) // 서비스 로직상 세분화 안해도 됨
 }
 
-func (r *userRepo) DeleteUser(ctx context.Context, id string) error {
+func (r *userRepo) Delete(ctx context.Context, id string) error {
 	parsedID, err := uuid.Parse(id)
 	if err != nil {
 		return domain.ErrInvalidUUID
