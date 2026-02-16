@@ -4,16 +4,14 @@ package service
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strconv"
 
-	"github.com/google/uuid"
 	"github.com/seojoonrp/toodo-backend/internal/config"
-	"github.com/seojoonrp/toodo-backend/internal/db/sqlc"
 	"github.com/seojoonrp/toodo-backend/internal/domain"
 	"github.com/seojoonrp/toodo-backend/pkg/utils"
 	"google.golang.org/api/idtoken"
@@ -28,20 +26,10 @@ func NewAuthService(userRepo domain.UserRepository) domain.AuthService {
 }
 
 func (s *authService) socialLogin(ctx context.Context, provider string, socialID string, email string) (*domain.AuthResponse, error) {
-	arg := sqlc.GetUserBySocialIDParams{
-		Provider: provider,
-		SocialID: socialID,
-	}
-
-	user, err := s.userRepo.GetUserBySocialID(ctx, arg)
+	user, err := s.userRepo.GetUserBySocialID(ctx, provider, socialID)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			createArg := sqlc.CreateUserParams{
-				Email:    sql.NullString{String: email, Valid: email != ""},
-				Provider: provider,
-				SocialID: socialID,
-			}
-			user, err = s.userRepo.CreateUser(ctx, createArg)
+		if errors.Is(err, domain.ErrNotFound) {
+			user, err = s.userRepo.CreateUser(ctx, email, provider, socialID)
 			if err != nil {
 				return nil, utils.Internal(err, "FAILED_TO_CREATE_USER")
 			}
@@ -135,12 +123,11 @@ func (s *authService) LoginWithApple(ctx context.Context, req domain.AppleLoginR
 	if req.AuthorizationCode != "" {
 		refreshToken, err := utils.GetAppleRefreshToken(req.AuthorizationCode)
 		if err == nil {
-			parsedID, _ := uuid.Parse(res.User.ID)
-			updateArg := sqlc.UpdateAppleRefreshTokenParams{
-				ID:                parsedID,
-				AppleRefreshToken: sql.NullString{String: refreshToken, Valid: true},
+			err = s.userRepo.UpdateAppleRefreshToken(ctx, res.User.ID, refreshToken)
+			if err != nil {
+				// 어차피 여기서 에러 나면 뭔가 단단히 잘못된거임
+				return nil, utils.Internal(err, "FAILED_TO_UPDATE_APPLE_REFRESH_TOKEN")
 			}
-			_ = s.userRepo.UpdateAppleRefreshToken(ctx, updateArg)
 		}
 	}
 

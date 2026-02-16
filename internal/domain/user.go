@@ -5,19 +5,16 @@ package domain
 import (
 	"context"
 	"time"
-
-	"github.com/google/uuid"
-	"github.com/seojoonrp/toodo-backend/internal/db/sqlc"
 )
 
 type UserRepository interface {
-	CreateUser(ctx context.Context, arg sqlc.CreateUserParams) (*User, error)
-	AgreeToTerms(ctx context.Context, id uuid.UUID) (*User, error)
-	GetUserByID(ctx context.Context, id uuid.UUID) (*User, error)
-	GetUserBySocialID(ctx context.Context, arg sqlc.GetUserBySocialIDParams) (*User, error)
-	SetUserProfile(ctx context.Context, arg sqlc.SetUserProfileParams) (*User, error)
-	UpdateAppleRefreshToken(ctx context.Context, arg sqlc.UpdateAppleRefreshTokenParams) error
-	DeleteUser(ctx context.Context, id uuid.UUID) error
+	CreateUser(ctx context.Context, email string, provider string, socialID string) (*User, error)
+	AgreeToTerms(ctx context.Context, id string) (*User, error)
+	GetUserByID(ctx context.Context, id string) (*User, error)
+	GetUserBySocialID(ctx context.Context, provider string, socialID string) (*User, error)
+	SetUserProfile(ctx context.Context, id string, nickname string, profileColor string) (*User, error)
+	UpdateAppleRefreshToken(ctx context.Context, id string, token string) error
+	DeleteUser(ctx context.Context, id string) error
 }
 
 type UserService interface {

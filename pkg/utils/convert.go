@@ -21,6 +21,13 @@ func PtrToNullString(s *string) sql.NullString {
 	return sql.NullString{String: *s, Valid: true}
 }
 
+func StringToNullString(s string) sql.NullString {
+	if s == "" {
+		return sql.NullString{Valid: false}
+	}
+	return sql.NullString{String: s, Valid: true}
+}
+
 func NullTimeToPtr(nt sql.NullTime) *time.Time {
 	if !nt.Valid {
 		return nil

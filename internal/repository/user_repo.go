@@ -22,7 +22,12 @@ func NewUserRepository(conn *sql.DB) domain.UserRepository {
 	}
 }
 
-func (r *userRepo) CreateUser(ctx context.Context, arg sqlc.CreateUserParams) (*domain.User, error) {
+func (r *userRepo) CreateUser(ctx context.Context, email string, provider string, socialID string) (*domain.User, error) {
+	arg := sqlc.CreateUserParams{
+		Email:    utils.StringToNullString(email),
+		Provider: provider,
+		SocialID: socialID,
+	}
 	dbUser, err := r.queries.CreateUser(ctx, arg)
 	if err != nil {
 		return nil, err
@@ -30,44 +35,101 @@ func (r *userRepo) CreateUser(ctx context.Context, arg sqlc.CreateUserParams) (*
 	return toDomainUser(dbUser), nil
 }
 
-func (r *userRepo) AgreeToTerms(ctx context.Context, id uuid.UUID) (*domain.User, error) {
-	dbUser, err := r.queries.AgreeToTerms(ctx, id)
+func (r *userRepo) AgreeToTerms(ctx context.Context, id string) (*domain.User, error) {
+	parsedID, err := uuid.Parse(id)
+	if err != nil {
+		return nil, domain.ErrInvalidUUID
+	}
+
+	dbUser, err := r.queries.AgreeToTerms(ctx, parsedID)
 	if err != nil {
 		return nil, err
 	}
 	return toDomainUser(dbUser), nil
 }
 
-func (r *userRepo) GetUserByID(ctx context.Context, id uuid.UUID) (*domain.User, error) {
-	dbUser, err := r.queries.GetUserByID(ctx, id)
+func (r *userRepo) GetUserByID(ctx context.Context, id string) (*domain.User, error) {
+	parsedID, err := uuid.Parse(id)
 	if err != nil {
+		return nil, domain.ErrInvalidUUID
+	}
+
+	dbUser, err := r.queries.GetUserByID(ctx, parsedID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, domain.ErrNotFound
+		}
 		return nil, err
 	}
 	return toDomainUser(dbUser), nil
 }
 
-func (r *userRepo) GetUserBySocialID(ctx context.Context, arg sqlc.GetUserBySocialIDParams) (*domain.User, error) {
+func (r *userRepo) GetUserBySocialID(ctx context.Context, provider string, socialID string) (*domain.User, error) {
+	arg := sqlc.GetUserBySocialIDParams{
+		Provider: provider,
+		SocialID: socialID,
+	}
+
 	dbUser, err := r.queries.GetUserBySocialID(ctx, arg)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, domain.ErrNotFound
+		}
 		return nil, err
 	}
 	return toDomainUser(dbUser), nil
 }
 
-func (r *userRepo) SetUserProfile(ctx context.Context, arg sqlc.SetUserProfileParams) (*domain.User, error) {
+func (r *userRepo) SetUserProfile(ctx context.Context, id string, nickname string, profileColor string) (*domain.User, error) {
+	parsedID, err := uuid.Parse(id)
+	if err != nil {
+		return nil, domain.ErrInvalidUUID
+	}
+
+	arg := sqlc.SetUserProfileParams{
+		ID:           parsedID,
+		Nickname:     utils.StringToNullString(nickname),
+		ProfileColor: profileColor,
+	}
+
 	dbUser, err := r.queries.SetUserProfile(ctx, arg)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, domain.ErrNotFound
+		}
 		return nil, err
 	}
 	return toDomainUser(dbUser), nil
 }
 
-func (r *userRepo) UpdateAppleRefreshToken(ctx context.Context, arg sqlc.UpdateAppleRefreshTokenParams) error {
-	return r.queries.UpdateAppleRefreshToken(ctx, arg)
+func (r *userRepo) UpdateAppleRefreshToken(ctx context.Context, id string, token string) error {
+	parsedID, err := uuid.Parse(id)
+	if err != nil {
+		return domain.ErrInvalidUUID
+	}
+
+	arg := sqlc.UpdateAppleRefreshTokenParams{
+		ID:                parsedID,
+		AppleRefreshToken: utils.StringToNullString(token),
+	}
+
+	return r.queries.UpdateAppleRefreshToken(ctx, arg) // 서비스 로직상 세분화 안해도 됨
 }
 
-func (r *userRepo) DeleteUser(ctx context.Context, id uuid.UUID) error {
-	return r.queries.DeleteUser(ctx, id)
+func (r *userRepo) DeleteUser(ctx context.Context, id string) error {
+	parsedID, err := uuid.Parse(id)
+	if err != nil {
+		return domain.ErrInvalidUUID
+	}
+
+	err = r.queries.DeleteUser(ctx, parsedID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return domain.ErrNotFound
+		}
+		return err
+	}
+	return nil
 }
 
 func toDomainUser(dbUser sqlc.User) *domain.User {
