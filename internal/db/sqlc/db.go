@@ -27,11 +27,20 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.agreeToTermsStmt, err = db.PrepareContext(ctx, agreeToTerms); err != nil {
 		return nil, fmt.Errorf("error preparing query AgreeToTerms: %w", err)
 	}
+	if q.createReminderStmt, err = db.PrepareContext(ctx, createReminder); err != nil {
+		return nil, fmt.Errorf("error preparing query CreateReminder: %w", err)
+	}
 	if q.createUserStmt, err = db.PrepareContext(ctx, createUser); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateUser: %w", err)
 	}
+	if q.deleteReminderStmt, err = db.PrepareContext(ctx, deleteReminder); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteReminder: %w", err)
+	}
 	if q.deleteUserStmt, err = db.PrepareContext(ctx, deleteUser); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteUser: %w", err)
+	}
+	if q.getReminderStmt, err = db.PrepareContext(ctx, getReminder); err != nil {
+		return nil, fmt.Errorf("error preparing query GetReminder: %w", err)
 	}
 	if q.getUserByIDStmt, err = db.PrepareContext(ctx, getUserByID); err != nil {
 		return nil, fmt.Errorf("error preparing query GetUserByID: %w", err)
@@ -39,11 +48,17 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getUserBySocialIDStmt, err = db.PrepareContext(ctx, getUserBySocialID); err != nil {
 		return nil, fmt.Errorf("error preparing query GetUserBySocialID: %w", err)
 	}
+	if q.listRemindersByMonthStmt, err = db.PrepareContext(ctx, listRemindersByMonth); err != nil {
+		return nil, fmt.Errorf("error preparing query ListRemindersByMonth: %w", err)
+	}
 	if q.setUserProfileStmt, err = db.PrepareContext(ctx, setUserProfile); err != nil {
 		return nil, fmt.Errorf("error preparing query SetUserProfile: %w", err)
 	}
 	if q.updateAppleRefreshTokenStmt, err = db.PrepareContext(ctx, updateAppleRefreshToken); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateAppleRefreshToken: %w", err)
+	}
+	if q.updateReminderStmt, err = db.PrepareContext(ctx, updateReminder); err != nil {
+		return nil, fmt.Errorf("error preparing query UpdateReminder: %w", err)
 	}
 	return &q, nil
 }
@@ -55,14 +70,29 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing agreeToTermsStmt: %w", cerr)
 		}
 	}
+	if q.createReminderStmt != nil {
+		if cerr := q.createReminderStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing createReminderStmt: %w", cerr)
+		}
+	}
 	if q.createUserStmt != nil {
 		if cerr := q.createUserStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing createUserStmt: %w", cerr)
 		}
 	}
+	if q.deleteReminderStmt != nil {
+		if cerr := q.deleteReminderStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteReminderStmt: %w", cerr)
+		}
+	}
 	if q.deleteUserStmt != nil {
 		if cerr := q.deleteUserStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteUserStmt: %w", cerr)
+		}
+	}
+	if q.getReminderStmt != nil {
+		if cerr := q.getReminderStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getReminderStmt: %w", cerr)
 		}
 	}
 	if q.getUserByIDStmt != nil {
@@ -75,6 +105,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getUserBySocialIDStmt: %w", cerr)
 		}
 	}
+	if q.listRemindersByMonthStmt != nil {
+		if cerr := q.listRemindersByMonthStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listRemindersByMonthStmt: %w", cerr)
+		}
+	}
 	if q.setUserProfileStmt != nil {
 		if cerr := q.setUserProfileStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setUserProfileStmt: %w", cerr)
@@ -83,6 +118,11 @@ func (q *Queries) Close() error {
 	if q.updateAppleRefreshTokenStmt != nil {
 		if cerr := q.updateAppleRefreshTokenStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateAppleRefreshTokenStmt: %w", cerr)
+		}
+	}
+	if q.updateReminderStmt != nil {
+		if cerr := q.updateReminderStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing updateReminderStmt: %w", cerr)
 		}
 	}
 	return err
@@ -125,12 +165,17 @@ type Queries struct {
 	db                          DBTX
 	tx                          *sql.Tx
 	agreeToTermsStmt            *sql.Stmt
+	createReminderStmt          *sql.Stmt
 	createUserStmt              *sql.Stmt
+	deleteReminderStmt          *sql.Stmt
 	deleteUserStmt              *sql.Stmt
+	getReminderStmt             *sql.Stmt
 	getUserByIDStmt             *sql.Stmt
 	getUserBySocialIDStmt       *sql.Stmt
+	listRemindersByMonthStmt    *sql.Stmt
 	setUserProfileStmt          *sql.Stmt
 	updateAppleRefreshTokenStmt *sql.Stmt
+	updateReminderStmt          *sql.Stmt
 }
 
 func (q *Queries) WithTx(tx *sql.Tx) *Queries {
@@ -138,11 +183,16 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		db:                          tx,
 		tx:                          tx,
 		agreeToTermsStmt:            q.agreeToTermsStmt,
+		createReminderStmt:          q.createReminderStmt,
 		createUserStmt:              q.createUserStmt,
+		deleteReminderStmt:          q.deleteReminderStmt,
 		deleteUserStmt:              q.deleteUserStmt,
+		getReminderStmt:             q.getReminderStmt,
 		getUserByIDStmt:             q.getUserByIDStmt,
 		getUserBySocialIDStmt:       q.getUserBySocialIDStmt,
+		listRemindersByMonthStmt:    q.listRemindersByMonthStmt,
 		setUserProfileStmt:          q.setUserProfileStmt,
 		updateAppleRefreshTokenStmt: q.updateAppleRefreshTokenStmt,
+		updateReminderStmt:          q.updateReminderStmt,
 	}
 }

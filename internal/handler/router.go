@@ -13,6 +13,7 @@ func RegisterRoutes(
 	e *echo.Echo,
 	userHandler *UserHandler,
 	authHandler *AuthHandler,
+	reminderHandler *ReminderHandler,
 ) {
 	e.GET("/swagger/*", echoSwagger.WrapHandler)
 
@@ -29,4 +30,12 @@ func RegisterRoutes(
 	userGroup.PATCH("/me/profile", userHandler.SetProfile)
 	userGroup.GET("/me", userHandler.GetMe)
 	userGroup.DELETE("/me", userHandler.DeleteMe)
+
+	reminderGroup := v1.Group("/reminders")
+	reminderGroup.Use(middleware.Auth())
+	reminderGroup.POST("", reminderHandler.Create)
+	reminderGroup.GET("/:id", reminderHandler.GetByID)
+	reminderGroup.GET("", reminderHandler.ListByMonth)
+	reminderGroup.PUT("/:id", reminderHandler.Update)
+	reminderGroup.DELETE("/:id", reminderHandler.Delete)
 }

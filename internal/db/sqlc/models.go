@@ -12,28 +12,28 @@ import (
 )
 
 type Category struct {
-	ID        uuid.UUID     `json:"id"`
-	UserID    uuid.NullUUID `json:"user_id"`
-	Name      string        `json:"name"`
-	ColorCode string        `json:"color_code"`
+	ID        uuid.UUID `json:"id"`
+	UserID    uuid.UUID `json:"user_id"`
+	Name      string    `json:"name"`
+	ColorCode string    `json:"color_code"`
 }
 
 type Friendship struct {
-	ID          uuid.UUID     `json:"id"`
-	RequesterID uuid.NullUUID `json:"requester_id"`
-	ReceiverID  uuid.NullUUID `json:"receiver_id"`
-	Status      string        `json:"status"`
-	CreatedAt   time.Time     `json:"created_at"`
-	UpdatedAt   time.Time     `json:"updated_at"`
+	ID          uuid.UUID `json:"id"`
+	RequesterID uuid.UUID `json:"requester_id"`
+	ReceiverID  uuid.UUID `json:"receiver_id"`
+	Status      string    `json:"status"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 type Interval struct {
-	ID        uuid.UUID     `json:"id"`
-	UserID    uuid.NullUUID `json:"user_id"`
-	Title     string        `json:"title"`
-	StartDate time.Time     `json:"start_date"`
-	EndDate   time.Time     `json:"end_date"`
-	IsSecret  bool          `json:"is_secret"`
+	ID        uuid.UUID `json:"id"`
+	UserID    uuid.UUID `json:"user_id"`
+	Title     string    `json:"title"`
+	StartDate time.Time `json:"start_date"`
+	EndDate   time.Time `json:"end_date"`
+	IsSecret  bool      `json:"is_secret"`
 }
 
 type IntervalLike struct {
@@ -44,15 +44,15 @@ type IntervalLike struct {
 }
 
 type Reminder struct {
-	ID     uuid.UUID     `json:"id"`
-	UserID uuid.NullUUID `json:"user_id"`
-	Title  string        `json:"title"`
-	Date   time.Time     `json:"date"`
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+	Title  string    `json:"title"`
+	Date   time.Time `json:"date"`
 }
 
 type Routine struct {
 	ID           uuid.UUID     `json:"id"`
-	UserID       uuid.NullUUID `json:"user_id"`
+	UserID       uuid.UUID     `json:"user_id"`
 	CategoryID   uuid.NullUUID `json:"category_id"`
 	Type         string        `json:"type"`
 	Title        string        `json:"title"`
@@ -74,7 +74,7 @@ type RoutineTag struct {
 
 type Schedule struct {
 	ID        uuid.UUID     `json:"id"`
-	UserID    uuid.NullUUID `json:"user_id"`
+	UserID    uuid.UUID     `json:"user_id"`
 	RoutineID uuid.NullUUID `json:"routine_id"`
 	Title     string        `json:"title"`
 	Date      time.Time     `json:"date"`
@@ -98,15 +98,15 @@ type ScheduleTag struct {
 }
 
 type Tag struct {
-	ID        uuid.UUID     `json:"id"`
-	UserID    uuid.NullUUID `json:"user_id"`
-	Name      string        `json:"name"`
-	ColorCode string        `json:"color_code"`
+	ID        uuid.UUID `json:"id"`
+	UserID    uuid.UUID `json:"user_id"`
+	Name      string    `json:"name"`
+	ColorCode string    `json:"color_code"`
 }
 
 type Todo struct {
 	ID           uuid.UUID     `json:"id"`
-	UserID       uuid.NullUUID `json:"user_id"`
+	UserID       uuid.UUID     `json:"user_id"`
 	CategoryID   uuid.NullUUID `json:"category_id"`
 	RoutineID    uuid.NullUUID `json:"routine_id"`
 	Title        string        `json:"title"`
@@ -119,10 +119,10 @@ type Todo struct {
 }
 
 type TodoLike struct {
-	ID        uuid.UUID     `json:"id"`
-	UserID    uuid.NullUUID `json:"user_id"`
-	TargetID  uuid.NullUUID `json:"target_id"`
-	CreatedAt time.Time     `json:"created_at"`
+	ID        uuid.UUID `json:"id"`
+	UserID    uuid.UUID `json:"user_id"`
+	TargetID  uuid.UUID `json:"target_id"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type User struct {
