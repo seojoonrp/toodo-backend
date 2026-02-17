@@ -155,7 +155,7 @@ RETURNING id, email, nickname, provider, social_id, is_agreed, agreed_at, apple_
 type SetUserProfileParams struct {
 	ID           uuid.UUID      `json:"id"`
 	Nickname     sql.NullString `json:"nickname"`
-	ProfileColor string         `json:"profile_color"`
+	ProfileColor sql.NullString `json:"profile_color"`
 }
 
 func (q *Queries) SetUserProfile(ctx context.Context, arg SetUserProfileParams) (User, error) {

@@ -136,5 +136,5 @@ type User struct {
 	AppleRefreshToken sql.NullString `json:"apple_refresh_token"`
 	CreatedAt         time.Time      `json:"created_at"`
 	UpdatedAt         time.Time      `json:"updated_at"`
-	ProfileColor      string         `json:"profile_color"`
+	ProfileColor      sql.NullString `json:"profile_color"`
 }

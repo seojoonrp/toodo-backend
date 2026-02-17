@@ -89,7 +89,7 @@ func (r *userRepo) SetProfile(ctx context.Context, id string, nickname string, p
 	arg := sqlc.SetUserProfileParams{
 		ID:           parsedID,
 		Nickname:     utils.StringToNullString(nickname),
-		ProfileColor: profileColor,
+		ProfileColor: utils.StringToNullString(profileColor),
 	}
 
 	dbUser, err := r.queries.SetUserProfile(ctx, arg)
@@ -137,7 +137,7 @@ func toDomainUser(dbUser sqlc.User) *domain.User {
 		ID:           dbUser.ID.String(),
 		Email:        utils.NullStringToPtr(dbUser.Email),
 		Nickname:     utils.NullStringToPtr(dbUser.Nickname),
-		ProfileColor: dbUser.ProfileColor,
+		ProfileColor: utils.NullStringToPtr(dbUser.ProfileColor),
 		Provider:     dbUser.Provider,
 		SocialID:     dbUser.SocialID,
 		IsAgreed:     dbUser.IsAgreed,

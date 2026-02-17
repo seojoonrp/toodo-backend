@@ -820,13 +820,15 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "agreed_at": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "created_at": {
                     "type": "string"
                 },
                 "email": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "id": {
                     "type": "string"
@@ -835,10 +837,12 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "nickname": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "profile_color": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "provider": {
                     "type": "string"

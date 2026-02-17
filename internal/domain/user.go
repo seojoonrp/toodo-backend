@@ -26,13 +26,13 @@ type UserService interface {
 
 type User struct {
 	ID           string     `json:"id"`
-	Email        *string    `json:"email"`
-	Nickname     *string    `json:"nickname"`
-	ProfileColor string     `json:"profile_color"`
+	Email        *string    `json:"email,omitempty" extensions:"x-nullable"`
+	Nickname     *string    `json:"nickname,omitempty" extensions:"x-nullable"`
+	ProfileColor *string    `json:"profile_color,omitempty" extensions:"x-nullable"`
 	Provider     string     `json:"provider"`
 	SocialID     string     `json:"social_id"`
 	IsAgreed     bool       `json:"is_agreed"`
-	AgreedAt     *time.Time `json:"agreed_at"`
+	AgreedAt     *time.Time `json:"agreed_at,omitempty" extensions:"x-nullable"`
 	CreatedAt    time.Time  `json:"created_at"`
 	UpdatedAt    time.Time  `json:"updated_at"`
 }

@@ -127,5 +127,5 @@ func (h *AuthHandler) CreateTestUser(c echo.Context) error {
 	}
 
 	res.Token = token
-	return utils.Success(c, http.StatusOK, res)
+	return utils.Success(c, http.StatusCreated, res)
 }

@@ -82,18 +82,22 @@ definitions:
     properties:
       agreed_at:
         type: string
+        x-nullable: true
       created_at:
         type: string
       email:
         type: string
+        x-nullable: true
       id:
         type: string
       is_agreed:
         type: boolean
       nickname:
         type: string
+        x-nullable: true
       profile_color:
         type: string
+        x-nullable: true
       provider:
         type: string
       social_id:

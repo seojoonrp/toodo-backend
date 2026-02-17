@@ -4,6 +4,7 @@ package main
 
 import (
 	"database/sql"
+	"fmt"
 	"log"
 
 	"github.com/go-playground/validator/v10"
@@ -64,20 +65,56 @@ func main() {
 	e.Validator = &Validator{validator: validator.New()}
 
 	e.Use(middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
-		LogURI:     true,
-		LogStatus:  true,
-		LogMethod:  true,
-		LogLatency: true,
-		LogError:   true,
 		LogValuesFunc: func(c echo.Context, v middleware.RequestLoggerValues) error {
-			if v.Error != nil || v.Status >= 400 {
-				log.Printf("[%s] %s | status: %d | latency: %v\nerr: %v\n", v.Method, v.URI, v.Status, v.Latency, v.Error)
+			var statusColor, methodColor string
+			reset := "\033[0m"
+
+			switch {
+			case v.Status >= 500:
+				statusColor = "\033[31m" // Red
+			case v.Status >= 400:
+				statusColor = "\033[33m" // Yellow
+			default:
+				statusColor = "\033[32m" // Green
+			}
+
+			switch v.Method {
+			case "GET":
+				methodColor = "\033[34m" // Blue
+			case "POST":
+				methodColor = "\033[32m" // Green
+			case "PATCH", "PUT":
+				methodColor = "\033[33m" // Yellow
+			case "DELETE":
+				methodColor = "\033[31m" // Red
+			default:
+				methodColor = reset
+			}
+
+			// 시간 | 메서드 | URI | 상태 | 지연시간
+			line := fmt.Sprintf("%s | %s%-7s%s | %-25s | %s%d%s | %v",
+				v.StartTime.Format("15:04:05"),
+				methodColor, v.Method, reset,
+				v.URI,
+				statusColor, v.Status, reset,
+				v.Latency,
+			)
+
+			if v.Error != nil {
+				fmt.Printf("%s\n  └─ \033[31mERR:\033[0m %v\n", line, v.Error)
 			} else {
-				log.Printf("[%s] %s | status: %d | latency: %v\n", v.Method, v.URI, v.Status, v.Latency)
+				fmt.Println(line)
 			}
 			return nil
 		},
+		LogURI: true, LogStatus: true, LogMethod: true, LogLatency: true, LogError: true,
 	}))
+
+	e.HideBanner = true
+	e.HTTPErrorHandler = func(err error, c echo.Context) {
+		c.Echo().DefaultHTTPErrorHandler(err, c)
+	}
+
 	e.Use(middleware.Recover())
 
 	handler.RegisterRoutes(
