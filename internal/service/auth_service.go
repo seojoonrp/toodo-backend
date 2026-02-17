@@ -133,3 +133,20 @@ func (s *authService) AppleLogin(ctx context.Context, req domain.AppleLoginReque
 
 	return res, nil
 }
+
+func (s *authService) CreateTestUser(ctx context.Context, req domain.CreateTestUserRequest) (*domain.AuthResponse, error) {
+	user, err := s.userRepo.Create(ctx, req.Email, "TEST", "t_"+req.Email)
+	if err != nil {
+		return nil, utils.Internal(err, "DB_ERROR")
+	}
+
+	signedToken, err := utils.GenerateJWTToken(user.ID)
+	if err != nil {
+		return nil, utils.Internal(err, "FAILED_TO_GENERATE_TOKEN")
+	}
+
+	return &domain.AuthResponse{
+		User:  user,
+		Token: signedToken,
+	}, nil
+}

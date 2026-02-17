@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
+	"github.com/seojoonrp/toodo-backend/internal/config"
 	"github.com/seojoonrp/toodo-backend/internal/domain"
 	"github.com/seojoonrp/toodo-backend/pkg/utils"
 )
@@ -93,5 +94,38 @@ func (h *AuthHandler) AppleLogin(c echo.Context) error {
 		return err
 	}
 
+	return utils.Success(c, http.StatusOK, res)
+}
+
+// CreateTestUser 테스트 유저 생성 API
+// @Summary 테스트 유저 생성 (디버그 전용)
+// @Description 개발 환경에서 테스트 유저를 생성합니다.
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param request body domain.CreateTestUserRequest true "테스트 유저 정보"
+// @Success 201 {object} utils.APIResponse{data=domain.AuthResponse}
+// @Router /auth/test-user [post]
+func (h *AuthHandler) CreateTestUser(c echo.Context) error {
+	if config.AppConfig.AppEnv != "development" {
+		return c.NoContent(http.StatusNotFound)
+	}
+
+	var req domain.CreateTestUserRequest
+	if err := c.Bind(&req); err != nil {
+		return utils.BadRequest(err, "INVALID_JSON_FORMAT")
+	}
+
+	res, err := h.svc.CreateTestUser(c.Request().Context(), req)
+	if err != nil {
+		return err
+	}
+
+	token, err := utils.GenerateJWTToken(res.User.ID)
+	if err != nil {
+		return utils.Internal(err, "FAILED_TO_GENERATE_TOKEN")
+	}
+
+	res.Token = token
 	return utils.Success(c, http.StatusOK, res)
 }

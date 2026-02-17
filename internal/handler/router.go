@@ -23,6 +23,7 @@ func RegisterRoutes(
 	authGroup.POST("/google", authHandler.GoogleLogin)
 	authGroup.POST("/kakao", authHandler.KakaoLogin)
 	authGroup.POST("/apple", authHandler.AppleLogin)
+	authGroup.POST("/test-user", authHandler.CreateTestUser)
 
 	userGroup := v1.Group("/users")
 	userGroup.Use(middleware.Auth())

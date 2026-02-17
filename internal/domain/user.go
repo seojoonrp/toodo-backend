@@ -37,13 +37,6 @@ type User struct {
 	UpdatedAt    time.Time  `json:"updated_at"`
 }
 
-type CreateUserRequest struct {
-	Email             string  `json:"email" binding:"omitempty,email"`
-	Provider          string  `json:"provider" binding:"required"`
-	SocialID          string  `json:"social_id" binding:"required"`
-	AppleRefreshToken *string `json:"apple_refresh_token,omitempty"`
-}
-
 type SetProfileRequest struct {
 	Nickname     string `json:"nickname" binding:"required"`
 	ProfileColor string `json:"profile_color" binding:"required"`

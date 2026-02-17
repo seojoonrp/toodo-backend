@@ -48,12 +48,15 @@ func main() {
 	}
 
 	userRepo := repository.NewUserRepository(conn)
+	reminderRepo := repository.NewReminderRepository(conn)
 
 	userService := service.NewUserService(userRepo)
 	authService := service.NewAuthService(userRepo)
+	reminderService := service.NewReminderService(reminderRepo)
 
 	userHandler := handler.NewUserHandler(userService)
 	authHandler := handler.NewAuthHandler(authService)
+	reminderHandler := handler.NewReminderHandler(reminderService)
 
 	e := echo.New()
 
@@ -81,6 +84,7 @@ func main() {
 		e,
 		userHandler,
 		authHandler,
+		reminderHandler,
 	)
 
 	e.Logger.Fatal(e.Start(":" + config.AppConfig.Port))

@@ -10,6 +10,8 @@ import (
 )
 
 type Config struct {
+	AppEnv string
+
 	DBURL string
 	Port  string
 
@@ -31,6 +33,7 @@ func Load() {
 	}
 
 	AppConfig = &Config{
+		AppEnv:            os.Getenv("APP_ENV"),
 		DBURL:             os.Getenv("DATABASE_URL"),
 		Port:              os.Getenv("PORT"),
 		JWTSecret:         os.Getenv("JWT_SECRET"),

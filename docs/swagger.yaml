@@ -27,6 +27,11 @@ definitions:
     - date
     - title
     type: object
+  domain.CreateTestUserRequest:
+    properties:
+      email:
+        type: string
+    type: object
   domain.GoogleLoginRequest:
     properties:
       id_token:
@@ -226,6 +231,33 @@ paths:
           schema:
             $ref: '#/definitions/utils.APIResponse'
       summary: 카카오 로그인
+      tags:
+      - Auth
+  /auth/test-user:
+    post:
+      consumes:
+      - application/json
+      description: 개발 환경에서 테스트 유저를 생성합니다.
+      parameters:
+      - description: 테스트 유저 정보
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.CreateTestUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.AuthResponse'
+              type: object
+      summary: 테스트 유저 생성 (디버그 전용)
       tags:
       - Auth
   /reminders:
