@@ -27,20 +27,50 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.agreeToTermsStmt, err = db.PrepareContext(ctx, agreeToTerms); err != nil {
 		return nil, fmt.Errorf("error preparing query AgreeToTerms: %w", err)
 	}
+	if q.createCategoryStmt, err = db.PrepareContext(ctx, createCategory); err != nil {
+		return nil, fmt.Errorf("error preparing query CreateCategory: %w", err)
+	}
 	if q.createReminderStmt, err = db.PrepareContext(ctx, createReminder); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateReminder: %w", err)
+	}
+	if q.createRoutineStmt, err = db.PrepareContext(ctx, createRoutine); err != nil {
+		return nil, fmt.Errorf("error preparing query CreateRoutine: %w", err)
+	}
+	if q.createTodoStmt, err = db.PrepareContext(ctx, createTodo); err != nil {
+		return nil, fmt.Errorf("error preparing query CreateTodo: %w", err)
 	}
 	if q.createUserStmt, err = db.PrepareContext(ctx, createUser); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateUser: %w", err)
 	}
+	if q.deleteCategoryStmt, err = db.PrepareContext(ctx, deleteCategory); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteCategory: %w", err)
+	}
 	if q.deleteReminderStmt, err = db.PrepareContext(ctx, deleteReminder); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteReminder: %w", err)
+	}
+	if q.deleteRoutineStmt, err = db.PrepareContext(ctx, deleteRoutine); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteRoutine: %w", err)
+	}
+	if q.deleteTodoStmt, err = db.PrepareContext(ctx, deleteTodo); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteTodo: %w", err)
+	}
+	if q.deleteTodosByRoutineIDStmt, err = db.PrepareContext(ctx, deleteTodosByRoutineID); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteTodosByRoutineID: %w", err)
 	}
 	if q.deleteUserStmt, err = db.PrepareContext(ctx, deleteUser); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteUser: %w", err)
 	}
+	if q.getCategoryStmt, err = db.PrepareContext(ctx, getCategory); err != nil {
+		return nil, fmt.Errorf("error preparing query GetCategory: %w", err)
+	}
 	if q.getReminderStmt, err = db.PrepareContext(ctx, getReminder); err != nil {
 		return nil, fmt.Errorf("error preparing query GetReminder: %w", err)
+	}
+	if q.getRoutineStmt, err = db.PrepareContext(ctx, getRoutine); err != nil {
+		return nil, fmt.Errorf("error preparing query GetRoutine: %w", err)
+	}
+	if q.getTodoStmt, err = db.PrepareContext(ctx, getTodo); err != nil {
+		return nil, fmt.Errorf("error preparing query GetTodo: %w", err)
 	}
 	if q.getUserByIDStmt, err = db.PrepareContext(ctx, getUserByID); err != nil {
 		return nil, fmt.Errorf("error preparing query GetUserByID: %w", err)
@@ -48,17 +78,44 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getUserBySocialIDStmt, err = db.PrepareContext(ctx, getUserBySocialID); err != nil {
 		return nil, fmt.Errorf("error preparing query GetUserBySocialID: %w", err)
 	}
+	if q.listCategoriesByUserStmt, err = db.PrepareContext(ctx, listCategoriesByUser); err != nil {
+		return nil, fmt.Errorf("error preparing query ListCategoriesByUser: %w", err)
+	}
 	if q.listRemindersByMonthStmt, err = db.PrepareContext(ctx, listRemindersByMonth); err != nil {
 		return nil, fmt.Errorf("error preparing query ListRemindersByMonth: %w", err)
+	}
+	if q.listRoutinesByDateRangeStmt, err = db.PrepareContext(ctx, listRoutinesByDateRange); err != nil {
+		return nil, fmt.Errorf("error preparing query ListRoutinesByDateRange: %w", err)
+	}
+	if q.listRoutinesByTypeStmt, err = db.PrepareContext(ctx, listRoutinesByType); err != nil {
+		return nil, fmt.Errorf("error preparing query ListRoutinesByType: %w", err)
+	}
+	if q.listRoutinesByUserStmt, err = db.PrepareContext(ctx, listRoutinesByUser); err != nil {
+		return nil, fmt.Errorf("error preparing query ListRoutinesByUser: %w", err)
+	}
+	if q.listTodosByDateRangeStmt, err = db.PrepareContext(ctx, listTodosByDateRange); err != nil {
+		return nil, fmt.Errorf("error preparing query ListTodosByDateRange: %w", err)
 	}
 	if q.setUserProfileStmt, err = db.PrepareContext(ctx, setUserProfile); err != nil {
 		return nil, fmt.Errorf("error preparing query SetUserProfile: %w", err)
 	}
+	if q.softDeleteTodoStmt, err = db.PrepareContext(ctx, softDeleteTodo); err != nil {
+		return nil, fmt.Errorf("error preparing query SoftDeleteTodo: %w", err)
+	}
 	if q.updateAppleRefreshTokenStmt, err = db.PrepareContext(ctx, updateAppleRefreshToken); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateAppleRefreshToken: %w", err)
 	}
+	if q.updateCategoryStmt, err = db.PrepareContext(ctx, updateCategory); err != nil {
+		return nil, fmt.Errorf("error preparing query UpdateCategory: %w", err)
+	}
 	if q.updateReminderStmt, err = db.PrepareContext(ctx, updateReminder); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateReminder: %w", err)
+	}
+	if q.updateRoutineStmt, err = db.PrepareContext(ctx, updateRoutine); err != nil {
+		return nil, fmt.Errorf("error preparing query UpdateRoutine: %w", err)
+	}
+	if q.updateTodoStmt, err = db.PrepareContext(ctx, updateTodo); err != nil {
+		return nil, fmt.Errorf("error preparing query UpdateTodo: %w", err)
 	}
 	return &q, nil
 }
@@ -70,9 +127,24 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing agreeToTermsStmt: %w", cerr)
 		}
 	}
+	if q.createCategoryStmt != nil {
+		if cerr := q.createCategoryStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing createCategoryStmt: %w", cerr)
+		}
+	}
 	if q.createReminderStmt != nil {
 		if cerr := q.createReminderStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing createReminderStmt: %w", cerr)
+		}
+	}
+	if q.createRoutineStmt != nil {
+		if cerr := q.createRoutineStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing createRoutineStmt: %w", cerr)
+		}
+	}
+	if q.createTodoStmt != nil {
+		if cerr := q.createTodoStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing createTodoStmt: %w", cerr)
 		}
 	}
 	if q.createUserStmt != nil {
@@ -80,9 +152,29 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing createUserStmt: %w", cerr)
 		}
 	}
+	if q.deleteCategoryStmt != nil {
+		if cerr := q.deleteCategoryStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteCategoryStmt: %w", cerr)
+		}
+	}
 	if q.deleteReminderStmt != nil {
 		if cerr := q.deleteReminderStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteReminderStmt: %w", cerr)
+		}
+	}
+	if q.deleteRoutineStmt != nil {
+		if cerr := q.deleteRoutineStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteRoutineStmt: %w", cerr)
+		}
+	}
+	if q.deleteTodoStmt != nil {
+		if cerr := q.deleteTodoStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteTodoStmt: %w", cerr)
+		}
+	}
+	if q.deleteTodosByRoutineIDStmt != nil {
+		if cerr := q.deleteTodosByRoutineIDStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteTodosByRoutineIDStmt: %w", cerr)
 		}
 	}
 	if q.deleteUserStmt != nil {
@@ -90,9 +182,24 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deleteUserStmt: %w", cerr)
 		}
 	}
+	if q.getCategoryStmt != nil {
+		if cerr := q.getCategoryStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getCategoryStmt: %w", cerr)
+		}
+	}
 	if q.getReminderStmt != nil {
 		if cerr := q.getReminderStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getReminderStmt: %w", cerr)
+		}
+	}
+	if q.getRoutineStmt != nil {
+		if cerr := q.getRoutineStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getRoutineStmt: %w", cerr)
+		}
+	}
+	if q.getTodoStmt != nil {
+		if cerr := q.getTodoStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getTodoStmt: %w", cerr)
 		}
 	}
 	if q.getUserByIDStmt != nil {
@@ -105,9 +212,34 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getUserBySocialIDStmt: %w", cerr)
 		}
 	}
+	if q.listCategoriesByUserStmt != nil {
+		if cerr := q.listCategoriesByUserStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listCategoriesByUserStmt: %w", cerr)
+		}
+	}
 	if q.listRemindersByMonthStmt != nil {
 		if cerr := q.listRemindersByMonthStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listRemindersByMonthStmt: %w", cerr)
+		}
+	}
+	if q.listRoutinesByDateRangeStmt != nil {
+		if cerr := q.listRoutinesByDateRangeStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listRoutinesByDateRangeStmt: %w", cerr)
+		}
+	}
+	if q.listRoutinesByTypeStmt != nil {
+		if cerr := q.listRoutinesByTypeStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listRoutinesByTypeStmt: %w", cerr)
+		}
+	}
+	if q.listRoutinesByUserStmt != nil {
+		if cerr := q.listRoutinesByUserStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listRoutinesByUserStmt: %w", cerr)
+		}
+	}
+	if q.listTodosByDateRangeStmt != nil {
+		if cerr := q.listTodosByDateRangeStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listTodosByDateRangeStmt: %w", cerr)
 		}
 	}
 	if q.setUserProfileStmt != nil {
@@ -115,14 +247,34 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing setUserProfileStmt: %w", cerr)
 		}
 	}
+	if q.softDeleteTodoStmt != nil {
+		if cerr := q.softDeleteTodoStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing softDeleteTodoStmt: %w", cerr)
+		}
+	}
 	if q.updateAppleRefreshTokenStmt != nil {
 		if cerr := q.updateAppleRefreshTokenStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateAppleRefreshTokenStmt: %w", cerr)
 		}
 	}
+	if q.updateCategoryStmt != nil {
+		if cerr := q.updateCategoryStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing updateCategoryStmt: %w", cerr)
+		}
+	}
 	if q.updateReminderStmt != nil {
 		if cerr := q.updateReminderStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateReminderStmt: %w", cerr)
+		}
+	}
+	if q.updateRoutineStmt != nil {
+		if cerr := q.updateRoutineStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing updateRoutineStmt: %w", cerr)
+		}
+	}
+	if q.updateTodoStmt != nil {
+		if cerr := q.updateTodoStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing updateTodoStmt: %w", cerr)
 		}
 	}
 	return err
@@ -165,17 +317,36 @@ type Queries struct {
 	db                          DBTX
 	tx                          *sql.Tx
 	agreeToTermsStmt            *sql.Stmt
+	createCategoryStmt          *sql.Stmt
 	createReminderStmt          *sql.Stmt
+	createRoutineStmt           *sql.Stmt
+	createTodoStmt              *sql.Stmt
 	createUserStmt              *sql.Stmt
+	deleteCategoryStmt          *sql.Stmt
 	deleteReminderStmt          *sql.Stmt
+	deleteRoutineStmt           *sql.Stmt
+	deleteTodoStmt              *sql.Stmt
+	deleteTodosByRoutineIDStmt  *sql.Stmt
 	deleteUserStmt              *sql.Stmt
+	getCategoryStmt             *sql.Stmt
 	getReminderStmt             *sql.Stmt
+	getRoutineStmt              *sql.Stmt
+	getTodoStmt                 *sql.Stmt
 	getUserByIDStmt             *sql.Stmt
 	getUserBySocialIDStmt       *sql.Stmt
+	listCategoriesByUserStmt    *sql.Stmt
 	listRemindersByMonthStmt    *sql.Stmt
+	listRoutinesByDateRangeStmt *sql.Stmt
+	listRoutinesByTypeStmt      *sql.Stmt
+	listRoutinesByUserStmt      *sql.Stmt
+	listTodosByDateRangeStmt    *sql.Stmt
 	setUserProfileStmt          *sql.Stmt
+	softDeleteTodoStmt          *sql.Stmt
 	updateAppleRefreshTokenStmt *sql.Stmt
+	updateCategoryStmt          *sql.Stmt
 	updateReminderStmt          *sql.Stmt
+	updateRoutineStmt           *sql.Stmt
+	updateTodoStmt              *sql.Stmt
 }
 
 func (q *Queries) WithTx(tx *sql.Tx) *Queries {
@@ -183,16 +354,35 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		db:                          tx,
 		tx:                          tx,
 		agreeToTermsStmt:            q.agreeToTermsStmt,
+		createCategoryStmt:          q.createCategoryStmt,
 		createReminderStmt:          q.createReminderStmt,
+		createRoutineStmt:           q.createRoutineStmt,
+		createTodoStmt:              q.createTodoStmt,
 		createUserStmt:              q.createUserStmt,
+		deleteCategoryStmt:          q.deleteCategoryStmt,
 		deleteReminderStmt:          q.deleteReminderStmt,
+		deleteRoutineStmt:           q.deleteRoutineStmt,
+		deleteTodoStmt:              q.deleteTodoStmt,
+		deleteTodosByRoutineIDStmt:  q.deleteTodosByRoutineIDStmt,
 		deleteUserStmt:              q.deleteUserStmt,
+		getCategoryStmt:             q.getCategoryStmt,
 		getReminderStmt:             q.getReminderStmt,
+		getRoutineStmt:              q.getRoutineStmt,
+		getTodoStmt:                 q.getTodoStmt,
 		getUserByIDStmt:             q.getUserByIDStmt,
 		getUserBySocialIDStmt:       q.getUserBySocialIDStmt,
+		listCategoriesByUserStmt:    q.listCategoriesByUserStmt,
 		listRemindersByMonthStmt:    q.listRemindersByMonthStmt,
+		listRoutinesByDateRangeStmt: q.listRoutinesByDateRangeStmt,
+		listRoutinesByTypeStmt:      q.listRoutinesByTypeStmt,
+		listRoutinesByUserStmt:      q.listRoutinesByUserStmt,
+		listTodosByDateRangeStmt:    q.listTodosByDateRangeStmt,
 		setUserProfileStmt:          q.setUserProfileStmt,
+		softDeleteTodoStmt:          q.softDeleteTodoStmt,
 		updateAppleRefreshTokenStmt: q.updateAppleRefreshTokenStmt,
+		updateCategoryStmt:          q.updateCategoryStmt,
 		updateReminderStmt:          q.updateReminderStmt,
+		updateRoutineStmt:           q.updateRoutineStmt,
+		updateTodoStmt:              q.updateTodoStmt,
 	}
 }
