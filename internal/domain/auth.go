@@ -17,16 +17,16 @@ type AuthResponse struct {
 }
 
 type GoogleLoginRequest struct {
-	IDToken string `json:"id_token" binding:"required"`
+	IDToken string `json:"idToken" binding:"required"`
 }
 
 type KakaoLoginRequest struct {
-	AccessToken string `json:"access_token" binding:"required"`
+	AccessToken string `json:"accessToken" binding:"required"`
 }
 
 type AppleLoginRequest struct {
-	IdentityToken     string `json:"identity_token" binding:"required"`
-	AuthorizationCode string `json:"authorization_code,omitempty"`
+	IdentityToken     string `json:"identityToken" binding:"required"`
+	AuthorizationCode string `json:"authorizationCode,omitempty"`
 }
 
 type CreateTestUserRequest struct {

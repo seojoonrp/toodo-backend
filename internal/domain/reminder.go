@@ -25,7 +25,7 @@ type ReminderService interface {
 
 type Reminder struct {
 	ID     string    `json:"id"`
-	UserID string    `json:"user_id"`
+	UserID string    `json:"userID"`
 	Title  string    `json:"title"`
 	Date   time.Time `json:"date"`
 }

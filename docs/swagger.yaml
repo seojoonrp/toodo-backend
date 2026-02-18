@@ -2,12 +2,12 @@ basePath: /api/v1
 definitions:
   domain.AppleLoginRequest:
     properties:
-      authorization_code:
+      authorizationCode:
         type: string
-      identity_token:
+      identityToken:
         type: string
     required:
-    - identity_token
+    - identityToken
     type: object
   domain.AuthResponse:
     properties:
@@ -34,17 +34,17 @@ definitions:
     type: object
   domain.GoogleLoginRequest:
     properties:
-      id_token:
+      idToken:
         type: string
     required:
-    - id_token
+    - idToken
     type: object
   domain.KakaoLoginRequest:
     properties:
-      access_token:
+      accessToken:
         type: string
     required:
-    - access_token
+    - accessToken
     type: object
   domain.Reminder:
     properties:
@@ -54,18 +54,18 @@ definitions:
         type: string
       title:
         type: string
-      user_id:
+      userID:
         type: string
     type: object
   domain.SetProfileRequest:
     properties:
       nickname:
         type: string
-      profile_color:
+      profileColor:
         type: string
     required:
     - nickname
-    - profile_color
+    - profileColor
     type: object
   domain.UpdateReminderRequest:
     properties:
@@ -80,29 +80,29 @@ definitions:
     type: object
   domain.User:
     properties:
-      agreed_at:
+      agreedAt:
         type: string
         x-nullable: true
-      created_at:
+      createdAt:
         type: string
       email:
         type: string
         x-nullable: true
       id:
         type: string
-      is_agreed:
+      isAgreed:
         type: boolean
       nickname:
         type: string
         x-nullable: true
-      profile_color:
+      profileColor:
         type: string
         x-nullable: true
       provider:
         type: string
-      social_id:
+      socialId:
         type: string
-      updated_at:
+      updatedAt:
         type: string
     type: object
   utils.APIResponse:

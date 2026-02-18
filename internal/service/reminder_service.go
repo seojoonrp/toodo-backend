@@ -20,7 +20,7 @@ func NewReminderService(repo domain.ReminderRepository) domain.ReminderService {
 }
 
 func (s *reminderService) Create(ctx context.Context, userID string, req domain.CreateReminderRequest) (*domain.Reminder, error) {
-	parsedDate, err := time.Parse("2005-05-05", req.Date)
+	parsedDate, err := time.Parse("2006-01-02", req.Date)
 	if err != nil {
 		return nil, utils.BadRequest(err, "INVALID_DATE_FORMAT")
 	}
@@ -50,11 +50,11 @@ func (s *reminderService) GetByID(ctx context.Context, id string, userID string)
 }
 
 func (s *reminderService) ListByMonth(ctx context.Context, userID string, startDate string, endDate string) ([]*domain.Reminder, error) {
-	parsedStart, err := time.Parse("2005-05-05", startDate)
+	parsedStart, err := time.Parse("2006-01-02", startDate)
 	if err != nil {
 		return nil, utils.BadRequest(err, "INVALID_START_DATE_FORMAT")
 	}
-	parsedEnd, err := time.Parse("2005-05-05", endDate)
+	parsedEnd, err := time.Parse("2006-01-02", endDate)
 	if err != nil {
 		return nil, utils.BadRequest(err, "INVALID_END_DATE_FORMAT")
 	}
@@ -74,7 +74,7 @@ func (s *reminderService) ListByMonth(ctx context.Context, userID string, startD
 }
 
 func (s *reminderService) Update(ctx context.Context, id string, userID string, req domain.UpdateReminderRequest) (*domain.Reminder, error) {
-	parsedDate, err := time.Parse("2005-05-05", req.Date)
+	parsedDate, err := time.Parse("2006-01-02", req.Date)
 	if err != nil {
 		return nil, utils.BadRequest(err, "INVALID_DATE_FORMAT")
 	}

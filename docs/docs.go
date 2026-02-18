@@ -700,13 +700,13 @@ const docTemplate = `{
         "domain.AppleLoginRequest": {
             "type": "object",
             "required": [
-                "identity_token"
+                "identityToken"
             ],
             "properties": {
-                "authorization_code": {
+                "authorizationCode": {
                     "type": "string"
                 },
-                "identity_token": {
+                "identityToken": {
                     "type": "string"
                 }
             }
@@ -749,10 +749,10 @@ const docTemplate = `{
         "domain.GoogleLoginRequest": {
             "type": "object",
             "required": [
-                "id_token"
+                "idToken"
             ],
             "properties": {
-                "id_token": {
+                "idToken": {
                     "type": "string"
                 }
             }
@@ -760,10 +760,10 @@ const docTemplate = `{
         "domain.KakaoLoginRequest": {
             "type": "object",
             "required": [
-                "access_token"
+                "accessToken"
             ],
             "properties": {
-                "access_token": {
+                "accessToken": {
                     "type": "string"
                 }
             }
@@ -780,7 +780,7 @@ const docTemplate = `{
                 "title": {
                     "type": "string"
                 },
-                "user_id": {
+                "userID": {
                     "type": "string"
                 }
             }
@@ -789,13 +789,13 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "nickname",
-                "profile_color"
+                "profileColor"
             ],
             "properties": {
                 "nickname": {
                     "type": "string"
                 },
-                "profile_color": {
+                "profileColor": {
                     "type": "string"
                 }
             }
@@ -819,11 +819,11 @@ const docTemplate = `{
         "domain.User": {
             "type": "object",
             "properties": {
-                "agreed_at": {
+                "agreedAt": {
                     "type": "string",
                     "x-nullable": true
                 },
-                "created_at": {
+                "createdAt": {
                     "type": "string"
                 },
                 "email": {
@@ -833,24 +833,24 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
-                "is_agreed": {
+                "isAgreed": {
                     "type": "boolean"
                 },
                 "nickname": {
                     "type": "string",
                     "x-nullable": true
                 },
-                "profile_color": {
+                "profileColor": {
                     "type": "string",
                     "x-nullable": true
                 },
                 "provider": {
                     "type": "string"
                 },
-                "social_id": {
+                "socialId": {
                     "type": "string"
                 },
-                "updated_at": {
+                "updatedAt": {
                     "type": "string"
                 }
             }
