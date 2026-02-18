@@ -7,7 +7,6 @@ package sqlc
 
 import (
 	"context"
-	"database/sql"
 
 	"github.com/google/uuid"
 )
@@ -22,7 +21,7 @@ RETURNING id, email, nickname, provider, social_id, is_agreed, agreed_at, apple_
 `
 
 func (q *Queries) AgreeToTerms(ctx context.Context, id uuid.UUID) (User, error) {
-	row := q.queryRow(ctx, q.agreeToTermsStmt, agreeToTerms, id)
+	row := q.db.QueryRow(ctx, agreeToTerms, id)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -50,14 +49,14 @@ RETURNING id, email, nickname, provider, social_id, is_agreed, agreed_at, apple_
 `
 
 type CreateUserParams struct {
-	Email             sql.NullString `json:"email"`
-	Provider          string         `json:"provider"`
-	SocialID          string         `json:"social_id"`
-	AppleRefreshToken sql.NullString `json:"apple_refresh_token"`
+	Email             *string `json:"email"`
+	Provider          string  `json:"provider"`
+	SocialID          string  `json:"social_id"`
+	AppleRefreshToken *string `json:"apple_refresh_token"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
-	row := q.queryRow(ctx, q.createUserStmt, createUser,
+	row := q.db.QueryRow(ctx, createUser,
 		arg.Email,
 		arg.Provider,
 		arg.SocialID,
@@ -86,7 +85,7 @@ WHERE id = $1
 `
 
 func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) error {
-	_, err := q.exec(ctx, q.deleteUserStmt, deleteUser, id)
+	_, err := q.db.Exec(ctx, deleteUser, id)
 	return err
 }
 
@@ -96,7 +95,7 @@ WHERE id = $1 LIMIT 1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
-	row := q.queryRow(ctx, q.getUserByIDStmt, getUserByID, id)
+	row := q.db.QueryRow(ctx, getUserByID, id)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -125,7 +124,7 @@ type GetUserBySocialIDParams struct {
 }
 
 func (q *Queries) GetUserBySocialID(ctx context.Context, arg GetUserBySocialIDParams) (User, error) {
-	row := q.queryRow(ctx, q.getUserBySocialIDStmt, getUserBySocialID, arg.Provider, arg.SocialID)
+	row := q.db.QueryRow(ctx, getUserBySocialID, arg.Provider, arg.SocialID)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -153,13 +152,13 @@ RETURNING id, email, nickname, provider, social_id, is_agreed, agreed_at, apple_
 `
 
 type SetUserProfileParams struct {
-	ID           uuid.UUID      `json:"id"`
-	Nickname     sql.NullString `json:"nickname"`
-	ProfileColor sql.NullString `json:"profile_color"`
+	ID           uuid.UUID `json:"id"`
+	Nickname     *string   `json:"nickname"`
+	ProfileColor *string   `json:"profile_color"`
 }
 
 func (q *Queries) SetUserProfile(ctx context.Context, arg SetUserProfileParams) (User, error) {
-	row := q.queryRow(ctx, q.setUserProfileStmt, setUserProfile, arg.ID, arg.Nickname, arg.ProfileColor)
+	row := q.db.QueryRow(ctx, setUserProfile, arg.ID, arg.Nickname, arg.ProfileColor)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -185,11 +184,11 @@ WHERE id = $1
 `
 
 type UpdateAppleRefreshTokenParams struct {
-	ID                uuid.UUID      `json:"id"`
-	AppleRefreshToken sql.NullString `json:"apple_refresh_token"`
+	ID                uuid.UUID `json:"id"`
+	AppleRefreshToken *string   `json:"apple_refresh_token"`
 }
 
 func (q *Queries) UpdateAppleRefreshToken(ctx context.Context, arg UpdateAppleRefreshTokenParams) error {
-	_, err := q.exec(ctx, q.updateAppleRefreshTokenStmt, updateAppleRefreshToken, arg.ID, arg.AppleRefreshToken)
+	_, err := q.db.Exec(ctx, updateAppleRefreshToken, arg.ID, arg.AppleRefreshToken)
 	return err
 }

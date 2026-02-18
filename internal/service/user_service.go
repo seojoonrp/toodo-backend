@@ -4,72 +4,86 @@ package service
 
 import (
 	"context"
-	"errors"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/seojoonrp/toodo-backend/internal/api/httputil"
+	"github.com/seojoonrp/toodo-backend/internal/db/sqlc"
 	"github.com/seojoonrp/toodo-backend/internal/domain"
-	"github.com/seojoonrp/toodo-backend/pkg/utils"
+	"github.com/seojoonrp/toodo-backend/internal/utils"
 )
 
 type userService struct {
-	repo domain.UserRepository
+	queries *sqlc.Queries
 }
 
-func NewUserService(repo domain.UserRepository) domain.UserService {
-	return &userService{repo: repo}
+func NewUserService(queries *sqlc.Queries) domain.UserService {
+	return &userService{queries: queries}
 }
 
 func (s *userService) AgreeToTerms(ctx context.Context, userID string) (*domain.User, error) {
-	user, err := s.repo.AgreeToTerms(ctx, userID)
+	parsedID, err := uuid.Parse(userID)
 	if err != nil {
-		if errors.Is(err, domain.ErrInvalidUUID) {
-			return nil, utils.BadRequest(err, "INVALID_USER_ID")
-		}
-		if errors.Is(err, domain.ErrNotFound) {
-			return nil, utils.NotFound(err, "USER_NOT_FOUND")
-		}
-		return nil, utils.Internal(err, "DB_ERROR")
+		return nil, httputil.BadRequest(err, "INVALID_USER_ID")
 	}
-	return user, nil
+
+	dbUser, err := s.queries.AgreeToTerms(ctx, parsedID)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, httputil.NotFound(err, "USER_NOT_FOUND")
+		}
+		return nil, httputil.Internal(err, "DB_ERROR")
+	}
+	return toDomainUser(dbUser), nil
 }
 
-func (s *userService) SetProfile(ctx context.Context, userID string, req domain.SetProfileRequest) (*domain.User, error) {
-	user, err := s.repo.SetProfile(ctx, userID, req.Nickname, req.ProfileColor)
+func (s *userService) SetProfile(ctx context.Context, userID string, nickname string, profileColor string) (*domain.User, error) {
+	parsedID, err := uuid.Parse(userID)
 	if err != nil {
-		if errors.Is(err, domain.ErrInvalidUUID) {
-			return nil, utils.BadRequest(err, "INVALID_USER_ID")
-		}
-		if errors.Is(err, domain.ErrNotFound) {
-			return nil, utils.NotFound(err, "USER_NOT_FOUND")
-		}
-		return nil, utils.Internal(err, "DB_ERROR")
+		return nil, httputil.BadRequest(err, "INVALID_USER_ID")
 	}
-	return user, nil
+
+	dbUser, err := s.queries.SetUserProfile(ctx, sqlc.SetUserProfileParams{
+		ID:           parsedID,
+		Nickname:     utils.StringToPtr(nickname),
+		ProfileColor: utils.StringToPtr(profileColor),
+	})
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, httputil.NotFound(err, "USER_NOT_FOUND")
+		}
+		return nil, httputil.Internal(err, "DB_ERROR")
+	}
+	return toDomainUser(dbUser), nil
 }
 
 func (s *userService) GetByID(ctx context.Context, userID string) (*domain.User, error) {
-	user, err := s.repo.GetByID(ctx, userID)
+	parsedID, err := uuid.Parse(userID)
 	if err != nil {
-		if errors.Is(err, domain.ErrInvalidUUID) {
-			return nil, utils.BadRequest(err, "INVALID_USER_ID")
-		}
-		if errors.Is(err, domain.ErrNotFound) {
-			return nil, utils.NotFound(err, "USER_NOT_FOUND")
-		}
-		return nil, utils.Internal(err, "DB_ERROR")
+		return nil, httputil.BadRequest(err, "INVALID_USER_ID")
 	}
-	return user, nil
+
+	dbUser, err := s.queries.GetUserByID(ctx, parsedID)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, httputil.NotFound(err, "USER_NOT_FOUND")
+		}
+		return nil, httputil.Internal(err, "DB_ERROR")
+	}
+	return toDomainUser(dbUser), nil
 }
 
 func (s *userService) Delete(ctx context.Context, userID string) error {
-	err := s.repo.Delete(ctx, userID)
+	parsedID, err := uuid.Parse(userID)
 	if err != nil {
-		if errors.Is(err, domain.ErrInvalidUUID) {
-			return utils.BadRequest(err, "INVALID_USER_ID")
+		return httputil.BadRequest(err, "INVALID_USER_ID")
+	}
+
+	if err := s.queries.DeleteUser(ctx, parsedID); err != nil {
+		if err == pgx.ErrNoRows {
+			return httputil.NotFound(err, "USER_NOT_FOUND")
 		}
-		if errors.Is(err, domain.ErrNotFound) {
-			return utils.NotFound(err, "USER_NOT_FOUND")
-		}
-		return utils.Internal(err, "DB_ERROR")
+		return httputil.Internal(err, "DB_ERROR")
 	}
 	return nil
 }

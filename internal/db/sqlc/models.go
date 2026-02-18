@@ -5,10 +5,8 @@
 package sqlc
 
 import (
-	"database/sql"
-	"time"
-
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Category struct {
@@ -19,52 +17,52 @@ type Category struct {
 }
 
 type Friendship struct {
-	ID          uuid.UUID `json:"id"`
-	RequesterID uuid.UUID `json:"requester_id"`
-	ReceiverID  uuid.UUID `json:"receiver_id"`
-	Status      string    `json:"status"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID          uuid.UUID          `json:"id"`
+	RequesterID uuid.UUID          `json:"requester_id"`
+	ReceiverID  uuid.UUID          `json:"receiver_id"`
+	Status      string             `json:"status"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 }
 
 type Interval struct {
-	ID        uuid.UUID `json:"id"`
-	UserID    uuid.UUID `json:"user_id"`
-	Title     string    `json:"title"`
-	StartDate time.Time `json:"start_date"`
-	EndDate   time.Time `json:"end_date"`
-	IsSecret  bool      `json:"is_secret"`
+	ID        uuid.UUID   `json:"id"`
+	UserID    uuid.UUID   `json:"user_id"`
+	Title     string      `json:"title"`
+	StartDate pgtype.Date `json:"start_date"`
+	EndDate   pgtype.Date `json:"end_date"`
+	IsSecret  bool        `json:"is_secret"`
 }
 
 type IntervalLike struct {
-	ID        uuid.UUID `json:"id"`
-	UserID    uuid.UUID `json:"user_id"`
-	TargetID  uuid.UUID `json:"target_id"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	TargetID  uuid.UUID          `json:"target_id"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type Reminder struct {
-	ID     uuid.UUID `json:"id"`
-	UserID uuid.UUID `json:"user_id"`
-	Title  string    `json:"title"`
-	Date   time.Time `json:"date"`
+	ID     uuid.UUID   `json:"id"`
+	UserID uuid.UUID   `json:"user_id"`
+	Title  string      `json:"title"`
+	Date   pgtype.Date `json:"date"`
 }
 
 type Routine struct {
-	ID           uuid.UUID     `json:"id"`
-	UserID       uuid.UUID     `json:"user_id"`
-	CategoryID   uuid.NullUUID `json:"category_id"`
-	Type         string        `json:"type"`
-	Title        string        `json:"title"`
-	Time         sql.NullTime  `json:"time"`
-	StartTime    sql.NullTime  `json:"start_time"`
-	EndTime      sql.NullTime  `json:"end_time"`
-	RepeatStart  time.Time     `json:"repeat_start"`
-	RepeatEnd    sql.NullTime  `json:"repeat_end"`
-	RepeatFreq   string        `json:"repeat_freq"`
-	RepeatDays   []int16       `json:"repeat_days"`
-	IsOnCalendar sql.NullBool  `json:"is_on_calendar"`
-	IsSecret     bool          `json:"is_secret"`
+	ID           uuid.UUID   `json:"id"`
+	UserID       uuid.UUID   `json:"user_id"`
+	CategoryID   *uuid.UUID  `json:"category_id"`
+	Type         string      `json:"type"`
+	Title        string      `json:"title"`
+	Time         pgtype.Time `json:"time"`
+	StartTime    pgtype.Time `json:"start_time"`
+	EndTime      pgtype.Time `json:"end_time"`
+	RepeatStart  pgtype.Date `json:"repeat_start"`
+	RepeatEnd    pgtype.Date `json:"repeat_end"`
+	RepeatFreq   string      `json:"repeat_freq"`
+	RepeatDays   []int16     `json:"repeat_days"`
+	IsOnCalendar *bool       `json:"is_on_calendar"`
+	IsSecret     bool        `json:"is_secret"`
 }
 
 type RoutineTag struct {
@@ -73,23 +71,23 @@ type RoutineTag struct {
 }
 
 type Schedule struct {
-	ID        uuid.UUID     `json:"id"`
-	UserID    uuid.UUID     `json:"user_id"`
-	RoutineID uuid.NullUUID `json:"routine_id"`
-	Title     string        `json:"title"`
-	Date      time.Time     `json:"date"`
-	StartTime sql.NullTime  `json:"start_time"`
-	EndTime   sql.NullTime  `json:"end_time"`
-	IsAllDay  bool          `json:"is_all_day"`
-	IsSecret  bool          `json:"is_secret"`
-	IsDeleted bool          `json:"is_deleted"`
+	ID        uuid.UUID   `json:"id"`
+	UserID    uuid.UUID   `json:"user_id"`
+	RoutineID *uuid.UUID  `json:"routine_id"`
+	Title     string      `json:"title"`
+	Date      pgtype.Date `json:"date"`
+	StartTime pgtype.Time `json:"start_time"`
+	EndTime   pgtype.Time `json:"end_time"`
+	IsAllDay  bool        `json:"is_all_day"`
+	IsSecret  bool        `json:"is_secret"`
+	IsDeleted bool        `json:"is_deleted"`
 }
 
 type ScheduleLike struct {
-	ID        uuid.UUID `json:"id"`
-	UserID    uuid.UUID `json:"user_id"`
-	TargetID  uuid.UUID `json:"target_id"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	TargetID  uuid.UUID          `json:"target_id"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type ScheduleTag struct {
@@ -105,36 +103,36 @@ type Tag struct {
 }
 
 type Todo struct {
-	ID           uuid.UUID     `json:"id"`
-	UserID       uuid.UUID     `json:"user_id"`
-	CategoryID   uuid.NullUUID `json:"category_id"`
-	RoutineID    uuid.NullUUID `json:"routine_id"`
-	Title        string        `json:"title"`
-	Date         time.Time     `json:"date"`
-	Time         sql.NullTime  `json:"time"`
-	IsOnCalendar bool          `json:"is_on_calendar"`
-	IsSecret     bool          `json:"is_secret"`
-	IsCompleted  bool          `json:"is_completed"`
-	IsDeleted    bool          `json:"is_deleted"`
+	ID           uuid.UUID   `json:"id"`
+	UserID       uuid.UUID   `json:"user_id"`
+	CategoryID   *uuid.UUID  `json:"category_id"`
+	RoutineID    *uuid.UUID  `json:"routine_id"`
+	Title        string      `json:"title"`
+	Date         pgtype.Date `json:"date"`
+	Time         pgtype.Time `json:"time"`
+	IsOnCalendar bool        `json:"is_on_calendar"`
+	IsSecret     bool        `json:"is_secret"`
+	IsCompleted  bool        `json:"is_completed"`
+	IsDeleted    bool        `json:"is_deleted"`
 }
 
 type TodoLike struct {
-	ID        uuid.UUID `json:"id"`
-	UserID    uuid.UUID `json:"user_id"`
-	TargetID  uuid.UUID `json:"target_id"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	TargetID  uuid.UUID          `json:"target_id"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type User struct {
-	ID                uuid.UUID      `json:"id"`
-	Email             sql.NullString `json:"email"`
-	Nickname          sql.NullString `json:"nickname"`
-	Provider          string         `json:"provider"`
-	SocialID          string         `json:"social_id"`
-	IsAgreed          bool           `json:"is_agreed"`
-	AgreedAt          sql.NullTime   `json:"agreed_at"`
-	AppleRefreshToken sql.NullString `json:"apple_refresh_token"`
-	CreatedAt         time.Time      `json:"created_at"`
-	UpdatedAt         time.Time      `json:"updated_at"`
-	ProfileColor      sql.NullString `json:"profile_color"`
+	ID                uuid.UUID          `json:"id"`
+	Email             *string            `json:"email"`
+	Nickname          *string            `json:"nickname"`
+	Provider          string             `json:"provider"`
+	SocialID          string             `json:"social_id"`
+	IsAgreed          bool               `json:"is_agreed"`
+	AgreedAt          pgtype.Timestamptz `json:"agreed_at"`
+	AppleRefreshToken *string            `json:"apple_refresh_token"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	ProfileColor      *string            `json:"profile_color"`
 }

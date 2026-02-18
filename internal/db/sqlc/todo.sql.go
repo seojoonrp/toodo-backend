@@ -7,10 +7,9 @@ package sqlc
 
 import (
 	"context"
-	"database/sql"
-	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createTodo = `-- name: CreateTodo :one
@@ -26,20 +25,20 @@ RETURNING id, user_id, category_id, routine_id, title, date, time,
 `
 
 type CreateTodoParams struct {
-	UserID       uuid.UUID     `json:"user_id"`
-	CategoryID   uuid.NullUUID `json:"category_id"`
-	RoutineID    uuid.NullUUID `json:"routine_id"`
-	Title        string        `json:"title"`
-	Date         time.Time     `json:"date"`
-	Time         sql.NullTime  `json:"time"`
-	IsOnCalendar bool          `json:"is_on_calendar"`
-	IsSecret     bool          `json:"is_secret"`
-	IsCompleted  bool          `json:"is_completed"`
-	IsDeleted    bool          `json:"is_deleted"`
+	UserID       uuid.UUID   `json:"user_id"`
+	CategoryID   *uuid.UUID  `json:"category_id"`
+	RoutineID    *uuid.UUID  `json:"routine_id"`
+	Title        string      `json:"title"`
+	Date         pgtype.Date `json:"date"`
+	Time         pgtype.Time `json:"time"`
+	IsOnCalendar bool        `json:"is_on_calendar"`
+	IsSecret     bool        `json:"is_secret"`
+	IsCompleted  bool        `json:"is_completed"`
+	IsDeleted    bool        `json:"is_deleted"`
 }
 
 func (q *Queries) CreateTodo(ctx context.Context, arg CreateTodoParams) (Todo, error) {
-	row := q.queryRow(ctx, q.createTodoStmt, createTodo,
+	row := q.db.QueryRow(ctx, createTodo,
 		arg.UserID,
 		arg.CategoryID,
 		arg.RoutineID,
@@ -79,7 +78,7 @@ type DeleteTodoParams struct {
 }
 
 func (q *Queries) DeleteTodo(ctx context.Context, arg DeleteTodoParams) error {
-	_, err := q.exec(ctx, q.deleteTodoStmt, deleteTodo, arg.ID, arg.UserID)
+	_, err := q.db.Exec(ctx, deleteTodo, arg.ID, arg.UserID)
 	return err
 }
 
@@ -89,12 +88,12 @@ WHERE routine_id = $1 AND user_id = $2
 `
 
 type DeleteTodosByRoutineIDParams struct {
-	RoutineID uuid.NullUUID `json:"routine_id"`
-	UserID    uuid.UUID     `json:"user_id"`
+	RoutineID *uuid.UUID `json:"routine_id"`
+	UserID    uuid.UUID  `json:"user_id"`
 }
 
 func (q *Queries) DeleteTodosByRoutineID(ctx context.Context, arg DeleteTodosByRoutineIDParams) error {
-	_, err := q.exec(ctx, q.deleteTodosByRoutineIDStmt, deleteTodosByRoutineID, arg.RoutineID, arg.UserID)
+	_, err := q.db.Exec(ctx, deleteTodosByRoutineID, arg.RoutineID, arg.UserID)
 	return err
 }
 
@@ -111,7 +110,7 @@ type GetTodoParams struct {
 }
 
 func (q *Queries) GetTodo(ctx context.Context, arg GetTodoParams) (Todo, error) {
-	row := q.queryRow(ctx, q.getTodoStmt, getTodo, arg.ID, arg.UserID)
+	row := q.db.QueryRow(ctx, getTodo, arg.ID, arg.UserID)
 	var i Todo
 	err := row.Scan(
 		&i.ID,
@@ -130,49 +129,62 @@ func (q *Queries) GetTodo(ctx context.Context, arg GetTodoParams) (Todo, error) 
 }
 
 const listTodosByDateRange = `-- name: ListTodosByDateRange :many
-SELECT id, user_id, category_id, routine_id, title, date, time,
-  is_on_calendar, is_secret, is_completed, is_deleted
-FROM todos
-WHERE user_id = $1
-  AND date >= $2
-  AND date <= $3
-ORDER BY date ASC, time ASC NULLS LAST, id ASC
+SELECT 
+  t.id, t.user_id, t.title, t.date, t.time,
+  t.is_on_calendar, t.is_secret, t.is_completed,
+  c.name AS category_name,
+  c.color_code AS category_color
+FROM todos t
+LEFT JOIN categories c ON t.category_id = c.id
+WHERE t.user_id = $1
+  AND t.date >= $2
+  AND t.date <= $3
+ORDER BY t.date ASC, t.time ASC NULLS LAST
 `
 
 type ListTodosByDateRangeParams struct {
-	UserID uuid.UUID `json:"user_id"`
-	Date   time.Time `json:"date"`
-	Date_2 time.Time `json:"date_2"`
+	UserID uuid.UUID   `json:"user_id"`
+	Date   pgtype.Date `json:"date"`
+	Date_2 pgtype.Date `json:"date_2"`
 }
 
-func (q *Queries) ListTodosByDateRange(ctx context.Context, arg ListTodosByDateRangeParams) ([]Todo, error) {
-	rows, err := q.query(ctx, q.listTodosByDateRangeStmt, listTodosByDateRange, arg.UserID, arg.Date, arg.Date_2)
+type ListTodosByDateRangeRow struct {
+	ID            uuid.UUID   `json:"id"`
+	UserID        uuid.UUID   `json:"user_id"`
+	Title         string      `json:"title"`
+	Date          pgtype.Date `json:"date"`
+	Time          pgtype.Time `json:"time"`
+	IsOnCalendar  bool        `json:"is_on_calendar"`
+	IsSecret      bool        `json:"is_secret"`
+	IsCompleted   bool        `json:"is_completed"`
+	CategoryName  *string     `json:"category_name"`
+	CategoryColor *string     `json:"category_color"`
+}
+
+func (q *Queries) ListTodosByDateRange(ctx context.Context, arg ListTodosByDateRangeParams) ([]ListTodosByDateRangeRow, error) {
+	rows, err := q.db.Query(ctx, listTodosByDateRange, arg.UserID, arg.Date, arg.Date_2)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Todo
+	var items []ListTodosByDateRangeRow
 	for rows.Next() {
-		var i Todo
+		var i ListTodosByDateRangeRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.UserID,
-			&i.CategoryID,
-			&i.RoutineID,
 			&i.Title,
 			&i.Date,
 			&i.Time,
 			&i.IsOnCalendar,
 			&i.IsSecret,
 			&i.IsCompleted,
-			&i.IsDeleted,
+			&i.CategoryName,
+			&i.CategoryColor,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -194,7 +206,7 @@ type SoftDeleteTodoParams struct {
 }
 
 func (q *Queries) SoftDeleteTodo(ctx context.Context, arg SoftDeleteTodoParams) (Todo, error) {
-	row := q.queryRow(ctx, q.softDeleteTodoStmt, softDeleteTodo, arg.ID, arg.UserID)
+	row := q.db.QueryRow(ctx, softDeleteTodo, arg.ID, arg.UserID)
 	var i Todo
 	err := row.Scan(
 		&i.ID,
@@ -228,19 +240,19 @@ RETURNING id, user_id, category_id, routine_id, title, date, time,
 `
 
 type UpdateTodoParams struct {
-	ID           uuid.UUID     `json:"id"`
-	UserID       uuid.UUID     `json:"user_id"`
-	CategoryID   uuid.NullUUID `json:"category_id"`
-	Title        string        `json:"title"`
-	Date         time.Time     `json:"date"`
-	Time         sql.NullTime  `json:"time"`
-	IsOnCalendar bool          `json:"is_on_calendar"`
-	IsSecret     bool          `json:"is_secret"`
-	IsCompleted  bool          `json:"is_completed"`
+	ID           uuid.UUID   `json:"id"`
+	UserID       uuid.UUID   `json:"user_id"`
+	CategoryID   *uuid.UUID  `json:"category_id"`
+	Title        string      `json:"title"`
+	Date         pgtype.Date `json:"date"`
+	Time         pgtype.Time `json:"time"`
+	IsOnCalendar bool        `json:"is_on_calendar"`
+	IsSecret     bool        `json:"is_secret"`
+	IsCompleted  bool        `json:"is_completed"`
 }
 
 func (q *Queries) UpdateTodo(ctx context.Context, arg UpdateTodoParams) (Todo, error) {
-	row := q.queryRow(ctx, q.updateTodoStmt, updateTodo,
+	row := q.db.QueryRow(ctx, updateTodo,
 		arg.ID,
 		arg.UserID,
 		arg.CategoryID,

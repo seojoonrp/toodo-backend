@@ -7,9 +7,9 @@ package sqlc
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createReminder = `-- name: CreateReminder :one
@@ -22,13 +22,13 @@ RETURNING id, user_id, title, date
 `
 
 type CreateReminderParams struct {
-	UserID uuid.UUID `json:"user_id"`
-	Title  string    `json:"title"`
-	Date   time.Time `json:"date"`
+	UserID uuid.UUID   `json:"user_id"`
+	Title  string      `json:"title"`
+	Date   pgtype.Date `json:"date"`
 }
 
 func (q *Queries) CreateReminder(ctx context.Context, arg CreateReminderParams) (Reminder, error) {
-	row := q.queryRow(ctx, q.createReminderStmt, createReminder, arg.UserID, arg.Title, arg.Date)
+	row := q.db.QueryRow(ctx, createReminder, arg.UserID, arg.Title, arg.Date)
 	var i Reminder
 	err := row.Scan(
 		&i.ID,
@@ -50,7 +50,7 @@ type DeleteReminderParams struct {
 }
 
 func (q *Queries) DeleteReminder(ctx context.Context, arg DeleteReminderParams) error {
-	_, err := q.exec(ctx, q.deleteReminderStmt, deleteReminder, arg.ID, arg.UserID)
+	_, err := q.db.Exec(ctx, deleteReminder, arg.ID, arg.UserID)
 	return err
 }
 
@@ -66,7 +66,7 @@ type GetReminderParams struct {
 }
 
 func (q *Queries) GetReminder(ctx context.Context, arg GetReminderParams) (Reminder, error) {
-	row := q.queryRow(ctx, q.getReminderStmt, getReminder, arg.ID, arg.UserID)
+	row := q.db.QueryRow(ctx, getReminder, arg.ID, arg.UserID)
 	var i Reminder
 	err := row.Scan(
 		&i.ID,
@@ -87,13 +87,13 @@ ORDER BY date ASC, id DESC
 `
 
 type ListRemindersByMonthParams struct {
-	UserID uuid.UUID `json:"user_id"`
-	Date   time.Time `json:"date"`
-	Date_2 time.Time `json:"date_2"`
+	UserID uuid.UUID   `json:"user_id"`
+	Date   pgtype.Date `json:"date"`
+	Date_2 pgtype.Date `json:"date_2"`
 }
 
 func (q *Queries) ListRemindersByMonth(ctx context.Context, arg ListRemindersByMonthParams) ([]Reminder, error) {
-	rows, err := q.query(ctx, q.listRemindersByMonthStmt, listRemindersByMonth, arg.UserID, arg.Date, arg.Date_2)
+	rows, err := q.db.Query(ctx, listRemindersByMonth, arg.UserID, arg.Date, arg.Date_2)
 	if err != nil {
 		return nil, err
 	}
@@ -111,9 +111,6 @@ func (q *Queries) ListRemindersByMonth(ctx context.Context, arg ListRemindersByM
 		}
 		items = append(items, i)
 	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -130,14 +127,14 @@ RETURNING id, user_id, title, date
 `
 
 type UpdateReminderParams struct {
-	ID     uuid.UUID `json:"id"`
-	UserID uuid.UUID `json:"user_id"`
-	Title  string    `json:"title"`
-	Date   time.Time `json:"date"`
+	ID     uuid.UUID   `json:"id"`
+	UserID uuid.UUID   `json:"user_id"`
+	Title  string      `json:"title"`
+	Date   pgtype.Date `json:"date"`
 }
 
 func (q *Queries) UpdateReminder(ctx context.Context, arg UpdateReminderParams) (Reminder, error) {
-	row := q.queryRow(ctx, q.updateReminderStmt, updateReminder,
+	row := q.db.QueryRow(ctx, updateReminder,
 		arg.ID,
 		arg.UserID,
 		arg.Title,

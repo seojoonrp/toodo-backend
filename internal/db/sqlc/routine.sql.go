@@ -7,11 +7,9 @@ package sqlc
 
 import (
 	"context"
-	"database/sql"
-	"time"
 
 	"github.com/google/uuid"
-	"github.com/lib/pq"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createRoutine = `-- name: CreateRoutine :one
@@ -30,23 +28,23 @@ RETURNING id, user_id, category_id, type, title, time, start_time, end_time,
 `
 
 type CreateRoutineParams struct {
-	UserID       uuid.UUID     `json:"user_id"`
-	CategoryID   uuid.NullUUID `json:"category_id"`
-	Type         string        `json:"type"`
-	Title        string        `json:"title"`
-	Time         sql.NullTime  `json:"time"`
-	StartTime    sql.NullTime  `json:"start_time"`
-	EndTime      sql.NullTime  `json:"end_time"`
-	RepeatStart  time.Time     `json:"repeat_start"`
-	RepeatEnd    sql.NullTime  `json:"repeat_end"`
-	RepeatFreq   string        `json:"repeat_freq"`
-	RepeatDays   []int16       `json:"repeat_days"`
-	IsOnCalendar sql.NullBool  `json:"is_on_calendar"`
-	IsSecret     bool          `json:"is_secret"`
+	UserID       uuid.UUID   `json:"user_id"`
+	CategoryID   *uuid.UUID  `json:"category_id"`
+	Type         string      `json:"type"`
+	Title        string      `json:"title"`
+	Time         pgtype.Time `json:"time"`
+	StartTime    pgtype.Time `json:"start_time"`
+	EndTime      pgtype.Time `json:"end_time"`
+	RepeatStart  pgtype.Date `json:"repeat_start"`
+	RepeatEnd    pgtype.Date `json:"repeat_end"`
+	RepeatFreq   string      `json:"repeat_freq"`
+	RepeatDays   []int16     `json:"repeat_days"`
+	IsOnCalendar *bool       `json:"is_on_calendar"`
+	IsSecret     bool        `json:"is_secret"`
 }
 
 func (q *Queries) CreateRoutine(ctx context.Context, arg CreateRoutineParams) (Routine, error) {
-	row := q.queryRow(ctx, q.createRoutineStmt, createRoutine,
+	row := q.db.QueryRow(ctx, createRoutine,
 		arg.UserID,
 		arg.CategoryID,
 		arg.Type,
@@ -57,7 +55,7 @@ func (q *Queries) CreateRoutine(ctx context.Context, arg CreateRoutineParams) (R
 		arg.RepeatStart,
 		arg.RepeatEnd,
 		arg.RepeatFreq,
-		pq.Array(arg.RepeatDays),
+		arg.RepeatDays,
 		arg.IsOnCalendar,
 		arg.IsSecret,
 	)
@@ -74,7 +72,7 @@ func (q *Queries) CreateRoutine(ctx context.Context, arg CreateRoutineParams) (R
 		&i.RepeatStart,
 		&i.RepeatEnd,
 		&i.RepeatFreq,
-		pq.Array(&i.RepeatDays),
+		&i.RepeatDays,
 		&i.IsOnCalendar,
 		&i.IsSecret,
 	)
@@ -92,7 +90,7 @@ type DeleteRoutineParams struct {
 }
 
 func (q *Queries) DeleteRoutine(ctx context.Context, arg DeleteRoutineParams) error {
-	_, err := q.exec(ctx, q.deleteRoutineStmt, deleteRoutine, arg.ID, arg.UserID)
+	_, err := q.db.Exec(ctx, deleteRoutine, arg.ID, arg.UserID)
 	return err
 }
 
@@ -110,7 +108,7 @@ type GetRoutineParams struct {
 }
 
 func (q *Queries) GetRoutine(ctx context.Context, arg GetRoutineParams) (Routine, error) {
-	row := q.queryRow(ctx, q.getRoutineStmt, getRoutine, arg.ID, arg.UserID)
+	row := q.db.QueryRow(ctx, getRoutine, arg.ID, arg.UserID)
 	var i Routine
 	err := row.Scan(
 		&i.ID,
@@ -124,7 +122,7 @@ func (q *Queries) GetRoutine(ctx context.Context, arg GetRoutineParams) (Routine
 		&i.RepeatStart,
 		&i.RepeatEnd,
 		&i.RepeatFreq,
-		pq.Array(&i.RepeatDays),
+		&i.RepeatDays,
 		&i.IsOnCalendar,
 		&i.IsSecret,
 	)
@@ -143,13 +141,13 @@ ORDER BY repeat_start ASC, id ASC
 `
 
 type ListRoutinesByDateRangeParams struct {
-	UserID      uuid.UUID    `json:"user_id"`
-	RepeatEnd   sql.NullTime `json:"repeat_end"`
-	RepeatStart time.Time    `json:"repeat_start"`
+	UserID      uuid.UUID   `json:"user_id"`
+	RepeatEnd   pgtype.Date `json:"repeat_end"`
+	RepeatStart pgtype.Date `json:"repeat_start"`
 }
 
 func (q *Queries) ListRoutinesByDateRange(ctx context.Context, arg ListRoutinesByDateRangeParams) ([]Routine, error) {
-	rows, err := q.query(ctx, q.listRoutinesByDateRangeStmt, listRoutinesByDateRange, arg.UserID, arg.RepeatEnd, arg.RepeatStart)
+	rows, err := q.db.Query(ctx, listRoutinesByDateRange, arg.UserID, arg.RepeatEnd, arg.RepeatStart)
 	if err != nil {
 		return nil, err
 	}
@@ -169,16 +167,13 @@ func (q *Queries) ListRoutinesByDateRange(ctx context.Context, arg ListRoutinesB
 			&i.RepeatStart,
 			&i.RepeatEnd,
 			&i.RepeatFreq,
-			pq.Array(&i.RepeatDays),
+			&i.RepeatDays,
 			&i.IsOnCalendar,
 			&i.IsSecret,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -199,14 +194,14 @@ ORDER BY repeat_start ASC, id ASC
 `
 
 type ListRoutinesByTypeParams struct {
-	UserID      uuid.UUID    `json:"user_id"`
-	Type        string       `json:"type"`
-	RepeatEnd   sql.NullTime `json:"repeat_end"`
-	RepeatStart time.Time    `json:"repeat_start"`
+	UserID      uuid.UUID   `json:"user_id"`
+	Type        string      `json:"type"`
+	RepeatEnd   pgtype.Date `json:"repeat_end"`
+	RepeatStart pgtype.Date `json:"repeat_start"`
 }
 
 func (q *Queries) ListRoutinesByType(ctx context.Context, arg ListRoutinesByTypeParams) ([]Routine, error) {
-	rows, err := q.query(ctx, q.listRoutinesByTypeStmt, listRoutinesByType,
+	rows, err := q.db.Query(ctx, listRoutinesByType,
 		arg.UserID,
 		arg.Type,
 		arg.RepeatEnd,
@@ -231,16 +226,13 @@ func (q *Queries) ListRoutinesByType(ctx context.Context, arg ListRoutinesByType
 			&i.RepeatStart,
 			&i.RepeatEnd,
 			&i.RepeatFreq,
-			pq.Array(&i.RepeatDays),
+			&i.RepeatDays,
 			&i.IsOnCalendar,
 			&i.IsSecret,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -258,7 +250,7 @@ ORDER BY repeat_start ASC, id ASC
 `
 
 func (q *Queries) ListRoutinesByUser(ctx context.Context, userID uuid.UUID) ([]Routine, error) {
-	rows, err := q.query(ctx, q.listRoutinesByUserStmt, listRoutinesByUser, userID)
+	rows, err := q.db.Query(ctx, listRoutinesByUser, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -278,16 +270,13 @@ func (q *Queries) ListRoutinesByUser(ctx context.Context, userID uuid.UUID) ([]R
 			&i.RepeatStart,
 			&i.RepeatEnd,
 			&i.RepeatFreq,
-			pq.Array(&i.RepeatDays),
+			&i.RepeatDays,
 			&i.IsOnCalendar,
 			&i.IsSecret,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -316,23 +305,23 @@ RETURNING id, user_id, category_id, type, title, time, start_time, end_time,
 `
 
 type UpdateRoutineParams struct {
-	ID           uuid.UUID     `json:"id"`
-	UserID       uuid.UUID     `json:"user_id"`
-	CategoryID   uuid.NullUUID `json:"category_id"`
-	Title        string        `json:"title"`
-	Time         sql.NullTime  `json:"time"`
-	StartTime    sql.NullTime  `json:"start_time"`
-	EndTime      sql.NullTime  `json:"end_time"`
-	RepeatStart  time.Time     `json:"repeat_start"`
-	RepeatEnd    sql.NullTime  `json:"repeat_end"`
-	RepeatFreq   string        `json:"repeat_freq"`
-	RepeatDays   []int16       `json:"repeat_days"`
-	IsOnCalendar sql.NullBool  `json:"is_on_calendar"`
-	IsSecret     bool          `json:"is_secret"`
+	ID           uuid.UUID   `json:"id"`
+	UserID       uuid.UUID   `json:"user_id"`
+	CategoryID   *uuid.UUID  `json:"category_id"`
+	Title        string      `json:"title"`
+	Time         pgtype.Time `json:"time"`
+	StartTime    pgtype.Time `json:"start_time"`
+	EndTime      pgtype.Time `json:"end_time"`
+	RepeatStart  pgtype.Date `json:"repeat_start"`
+	RepeatEnd    pgtype.Date `json:"repeat_end"`
+	RepeatFreq   string      `json:"repeat_freq"`
+	RepeatDays   []int16     `json:"repeat_days"`
+	IsOnCalendar *bool       `json:"is_on_calendar"`
+	IsSecret     bool        `json:"is_secret"`
 }
 
 func (q *Queries) UpdateRoutine(ctx context.Context, arg UpdateRoutineParams) (Routine, error) {
-	row := q.queryRow(ctx, q.updateRoutineStmt, updateRoutine,
+	row := q.db.QueryRow(ctx, updateRoutine,
 		arg.ID,
 		arg.UserID,
 		arg.CategoryID,
@@ -343,7 +332,7 @@ func (q *Queries) UpdateRoutine(ctx context.Context, arg UpdateRoutineParams) (R
 		arg.RepeatStart,
 		arg.RepeatEnd,
 		arg.RepeatFreq,
-		pq.Array(arg.RepeatDays),
+		arg.RepeatDays,
 		arg.IsOnCalendar,
 		arg.IsSecret,
 	)
@@ -360,7 +349,7 @@ func (q *Queries) UpdateRoutine(ctx context.Context, arg UpdateRoutineParams) (R
 		&i.RepeatStart,
 		&i.RepeatEnd,
 		&i.RepeatFreq,
-		pq.Array(&i.RepeatDays),
+		&i.RepeatDays,
 		&i.IsOnCalendar,
 		&i.IsSecret,
 	)

@@ -5,56 +5,67 @@ package service
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strconv"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/seojoonrp/toodo-backend/internal/api/httputil"
 	"github.com/seojoonrp/toodo-backend/internal/config"
+	"github.com/seojoonrp/toodo-backend/internal/db/sqlc"
 	"github.com/seojoonrp/toodo-backend/internal/domain"
-	"github.com/seojoonrp/toodo-backend/pkg/utils"
+	"github.com/seojoonrp/toodo-backend/internal/utils"
 	"google.golang.org/api/idtoken"
 )
 
 type authService struct {
-	userRepo domain.UserRepository
+	queries *sqlc.Queries
 }
 
-func NewAuthService(userRepo domain.UserRepository) domain.AuthService {
-	return &authService{userRepo: userRepo}
+func NewAuthService(queries *sqlc.Queries) domain.AuthService {
+	return &authService{queries: queries}
 }
 
-func (s *authService) socialLogin(ctx context.Context, provider string, socialID string, email string) (*domain.AuthResponse, error) {
-	user, err := s.userRepo.GetBySocial(ctx, provider, socialID)
+func (s *authService) socialLogin(ctx context.Context, provider string, socialID string, email string) (*domain.AuthResult, error) {
+	dbUser, err := s.queries.GetUserBySocialID(ctx, sqlc.GetUserBySocialIDParams{
+		Provider: provider,
+		SocialID: socialID,
+	})
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			user, err = s.userRepo.Create(ctx, email, provider, socialID)
-			if err != nil {
-				return nil, utils.Internal(err, "FAILED_TO_CREATE_USER")
-			}
-		} else {
-			return nil, utils.Internal(err, "FAILED_TO_FETCH_USER")
+		if err != pgx.ErrNoRows {
+			return nil, httputil.Internal(err, "FAILED_TO_FETCH_USER")
+		}
+		dbUser, err = s.queries.CreateUser(ctx, sqlc.CreateUserParams{
+			Email:    utils.StringToPtr(email),
+			Provider: provider,
+			SocialID: socialID,
+		})
+		if err != nil {
+			return nil, httputil.Internal(err, "FAILED_TO_CREATE_USER")
 		}
 	}
 
+	user := toDomainUser(dbUser)
+
 	signedToken, err := utils.GenerateJWTToken(user.ID)
 	if err != nil {
-		return nil, utils.Internal(err, "FAILED_TO_GENERATE_TOKEN")
+		return nil, httputil.Internal(err, "FAILED_TO_GENERATE_TOKEN")
 	}
 
-	return &domain.AuthResponse{
+	return &domain.AuthResult{
 		User:  user,
 		Token: signedToken,
 	}, nil
 }
 
-func (s *authService) GoogleLogin(ctx context.Context, req domain.GoogleLoginRequest) (*domain.AuthResponse, error) {
+func (s *authService) GoogleLogin(ctx context.Context, idToken string) (*domain.AuthResult, error) {
 	webClientID := config.AppConfig.GoogleWebClientID
 
-	payload, err := idtoken.Validate(ctx, req.IDToken, webClientID)
+	payload, err := idtoken.Validate(ctx, idToken, webClientID)
 	if err != nil {
-		return nil, utils.Unauthorized(err, "INVALID_GOOGLE_TOKEN")
+		return nil, httputil.Unauthorized(err, "INVALID_GOOGLE_TOKEN")
 	}
 
 	socialID := payload.Subject
@@ -63,19 +74,19 @@ func (s *authService) GoogleLogin(ctx context.Context, req domain.GoogleLoginReq
 	return s.socialLogin(ctx, "GOOGLE", socialID, email)
 }
 
-func (s *authService) KakaoLogin(ctx context.Context, req domain.KakaoLoginRequest) (*domain.AuthResponse, error) {
+func (s *authService) KakaoLogin(ctx context.Context, accessToken string) (*domain.AuthResult, error) {
 	client := &http.Client{}
 
 	httpReq, err := http.NewRequestWithContext(ctx, "GET", "https://kapi.kakao.com/v2/user/me", nil)
 	if err != nil {
-		return nil, utils.Internal(err, "FAILED_TO_CREATE_REQUEST")
+		return nil, httputil.Internal(err, "FAILED_TO_CREATE_REQUEST")
 	}
 
-	httpReq.Header.Set("Authorization", "Bearer "+req.AccessToken)
+	httpReq.Header.Set("Authorization", "Bearer "+accessToken)
 
 	resp, err := client.Do(httpReq)
 	if err != nil {
-		return nil, utils.Internal(err, "KAKAO_API_UNREACHABLE")
+		return nil, httputil.Internal(err, "KAKAO_API_UNREACHABLE")
 	}
 	defer resp.Body.Close()
 
@@ -84,9 +95,9 @@ func (s *authService) KakaoLogin(ctx context.Context, req domain.KakaoLoginReque
 		errDetail := fmt.Errorf("status: %d, body: %s", resp.StatusCode, string(bodyBytes))
 
 		if resp.StatusCode == http.StatusUnauthorized {
-			return nil, utils.Unauthorized(errDetail, "EXPIRED_KAKAO_TOKEN")
+			return nil, httputil.Unauthorized(errDetail, "EXPIRED_KAKAO_TOKEN")
 		}
-		return nil, utils.Internal(errDetail, "KAKAO_API_ERROR")
+		return nil, httputil.Internal(errDetail, "KAKAO_API_ERROR")
 	}
 
 	var kakaoRes struct {
@@ -96,7 +107,7 @@ func (s *authService) KakaoLogin(ctx context.Context, req domain.KakaoLoginReque
 		} `json:"kakao_account"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&kakaoRes); err != nil {
-		return nil, utils.Internal(err, "FAILED_TO_DECODE_KAKAO")
+		return nil, httputil.Internal(err, "FAILED_TO_DECODE_KAKAO")
 	}
 
 	socialID := strconv.FormatInt(kakaoRes.ID, 10)
@@ -105,11 +116,11 @@ func (s *authService) KakaoLogin(ctx context.Context, req domain.KakaoLoginReque
 	return s.socialLogin(ctx, "KAKAO", socialID, email)
 }
 
-func (s *authService) AppleLogin(ctx context.Context, req domain.AppleLoginRequest) (*domain.AuthResponse, error) {
+func (s *authService) AppleLogin(ctx context.Context, identityToken string, authorizationCode string) (*domain.AuthResult, error) {
 	clientID := config.AppConfig.AppleBundleID
-	claims, err := utils.VerifyAppleToken(req.IdentityToken, clientID)
+	claims, err := utils.VerifyAppleToken(identityToken, clientID)
 	if err != nil {
-		return nil, utils.Unauthorized(err, "INVALID_APPLE_TOKEN")
+		return nil, httputil.Unauthorized(err, "INVALID_APPLE_TOKEN")
 	}
 
 	socialID, _ := claims["sub"].(string)
@@ -120,13 +131,18 @@ func (s *authService) AppleLogin(ctx context.Context, req domain.AppleLoginReque
 		return nil, err
 	}
 
-	if req.AuthorizationCode != "" {
-		refreshToken, err := utils.GetAppleRefreshToken(req.AuthorizationCode)
+	if authorizationCode != "" {
+		refreshToken, err := utils.GetAppleRefreshToken(authorizationCode)
 		if err == nil {
-			err = s.userRepo.UpdateAppleRefreshToken(ctx, res.User.ID, refreshToken)
+			parsedID, err := uuid.Parse(res.User.ID)
 			if err != nil {
-				// 어차피 여기서 에러 나면 뭔가 단단히 잘못된거임
-				return nil, utils.Internal(err, "FAILED_TO_UPDATE_APPLE_REFRESH_TOKEN")
+				return nil, httputil.Internal(err, "INVALID_USER_ID")
+			}
+			if err := s.queries.UpdateAppleRefreshToken(ctx, sqlc.UpdateAppleRefreshTokenParams{
+				ID:                parsedID,
+				AppleRefreshToken: &refreshToken,
+			}); err != nil {
+				return nil, httputil.Internal(err, "FAILED_TO_UPDATE_APPLE_REFRESH_TOKEN")
 			}
 		}
 	}
@@ -134,18 +150,24 @@ func (s *authService) AppleLogin(ctx context.Context, req domain.AppleLoginReque
 	return res, nil
 }
 
-func (s *authService) CreateTestUser(ctx context.Context, req domain.CreateTestUserRequest) (*domain.AuthResponse, error) {
-	user, err := s.userRepo.Create(ctx, req.Email, "TEST", "t_"+req.Email)
+func (s *authService) CreateTestUser(ctx context.Context, email string) (*domain.AuthResult, error) {
+	dbUser, err := s.queries.CreateUser(ctx, sqlc.CreateUserParams{
+		Email:    utils.StringToPtr(email),
+		Provider: "TEST",
+		SocialID: "t_" + email,
+	})
 	if err != nil {
-		return nil, utils.Internal(err, "DB_ERROR")
+		return nil, httputil.Internal(err, "DB_ERROR")
 	}
+
+	user := toDomainUser(dbUser)
 
 	signedToken, err := utils.GenerateJWTToken(user.ID)
 	if err != nil {
-		return nil, utils.Internal(err, "FAILED_TO_GENERATE_TOKEN")
+		return nil, httputil.Internal(err, "FAILED_TO_GENERATE_TOKEN")
 	}
 
-	return &domain.AuthResponse{
+	return &domain.AuthResult{
 		User:  user,
 		Token: signedToken,
 	}, nil

@@ -1,4 +1,4 @@
-// internal/handler/reminder_handler.go
+// internal/api/handler/reminder_handler.go
 
 package handler
 
@@ -6,8 +6,9 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
+	"github.com/seojoonrp/toodo-backend/internal/api/dto"
+	"github.com/seojoonrp/toodo-backend/internal/api/httputil"
 	"github.com/seojoonrp/toodo-backend/internal/domain"
-	"github.com/seojoonrp/toodo-backend/pkg/utils"
 )
 
 type ReminderHandler struct {
@@ -20,38 +21,36 @@ func NewReminderHandler(svc domain.ReminderService) *ReminderHandler {
 
 // Create 리마인더 생성 API
 // @Summary 리마인더 생성
-// @Description 제목과 날짜를 받아 새로운 리마인더를 생성합니다.
 // @Tags Reminder
 // @Accept json
 // @Produce json
 // @Security ApiKeyAuth
-// @Param request body domain.CreateReminderRequest true "리마인더 생성 요청"
-// @Success 201 {object} utils.APIResponse{data=domain.Reminder}
+// @Param request body dto.CreateReminderRequest true "리마인더 생성 요청"
+// @Success 201 {object} httputil.APIResponse{data=dto.ReminderResponse}
 // @Router /reminders [post]
 func (h *ReminderHandler) Create(c echo.Context) error {
 	userID := c.Get("userID").(string)
 
-	var req domain.CreateReminderRequest
+	var req dto.CreateReminderRequest
 	if err := c.Bind(&req); err != nil {
-		return utils.BadRequest(err, "INVALID_JSON_FORMAT")
+		return httputil.BadRequest(err, "INVALID_JSON_FORMAT")
 	}
 
-	reminder, err := h.svc.Create(c.Request().Context(), userID, req)
+	reminder, err := h.svc.Create(c.Request().Context(), userID, req.Title, req.Date)
 	if err != nil {
 		return err
 	}
 
-	return utils.Success(c, http.StatusCreated, reminder)
+	return httputil.Success(c, http.StatusCreated, dto.NewReminderResponse(reminder))
 }
 
 // GetByID 단일 리마인더 조회 API
 // @Summary 단일 리마인더 조회
-// @Description 리마인더 ID를 기반으로 해당 리마인더의 상세 정보를 조회합니다.
 // @Tags Reminder
 // @Produce json
 // @Security ApiKeyAuth
 // @Param id path string true "리마인더 ID"
-// @Success 200 {object} utils.APIResponse{data=domain.Reminder}
+// @Success 200 {object} httputil.APIResponse{data=dto.ReminderResponse}
 // @Router /reminders/{id} [get]
 func (h *ReminderHandler) GetByID(c echo.Context) error {
 	userID := c.Get("userID").(string)
@@ -62,18 +61,17 @@ func (h *ReminderHandler) GetByID(c echo.Context) error {
 		return err
 	}
 
-	return utils.Success(c, http.StatusOK, reminder)
+	return httputil.Success(c, http.StatusOK, dto.NewReminderResponse(reminder))
 }
 
 // ListByMonth 월별 리마인더 목록 조회 API
 // @Summary 월별 리마인더 목록 조회
-// @Description 지정된 기간 내에 해당하는 리마인더 목록을 조회합니다.
 // @Tags Reminder
 // @Produce json
 // @Security ApiKeyAuth
 // @Param start_date query string true "시작일 (YYYY-MM-DD)"
 // @Param end_date query string true "종료일 (YYYY-MM-DD)"
-// @Success 200 {object} utils.APIResponse{data=[]domain.Reminder}
+// @Success 200 {object} httputil.APIResponse{data=[]dto.ReminderResponse}
 // @Router /reminders [get]
 func (h *ReminderHandler) ListByMonth(c echo.Context) error {
 	userID := c.Get("userID").(string)
@@ -81,7 +79,7 @@ func (h *ReminderHandler) ListByMonth(c echo.Context) error {
 	endDate := c.QueryParam("end_date")
 
 	if startDate == "" || endDate == "" {
-		return utils.BadRequest(nil, "MISSING_DATE_PARAMETERS")
+		return httputil.BadRequest(nil, "MISSING_DATE_PARAMETERS")
 	}
 
 	reminders, err := h.svc.ListByMonth(c.Request().Context(), userID, startDate, endDate)
@@ -89,40 +87,38 @@ func (h *ReminderHandler) ListByMonth(c echo.Context) error {
 		return err
 	}
 
-	return utils.Success(c, http.StatusOK, reminders)
+	return httputil.Success(c, http.StatusOK, dto.NewReminderListResponse(reminders))
 }
 
 // Update 리마인더 수정 API
 // @Summary 리마인더 수정
-// @Description 리마인더 ID를 기반으로 제목과 날짜를 수정합니다.
 // @Tags Reminder
 // @Accept json
 // @Produce json
 // @Security ApiKeyAuth
 // @Param id path string true "리마인더 ID"
-// @Param request body domain.UpdateReminderRequest true "리마인더 수정 요청"
-// @Success 200 {object} utils.APIResponse{data=domain.Reminder}
+// @Param request body dto.UpdateReminderRequest true "리마인더 수정 요청"
+// @Success 200 {object} httputil.APIResponse{data=dto.ReminderResponse}
 // @Router /reminders/{id} [put]
 func (h *ReminderHandler) Update(c echo.Context) error {
 	userID := c.Get("userID").(string)
 	id := c.Param("id")
 
-	var req domain.UpdateReminderRequest
+	var req dto.UpdateReminderRequest
 	if err := c.Bind(&req); err != nil {
-		return utils.BadRequest(err, "INVALID_JSON_FORMAT")
+		return httputil.BadRequest(err, "INVALID_JSON_FORMAT")
 	}
 
-	reminder, err := h.svc.Update(c.Request().Context(), id, userID, req)
+	reminder, err := h.svc.Update(c.Request().Context(), id, userID, req.Title, req.Date)
 	if err != nil {
 		return err
 	}
 
-	return utils.Success(c, http.StatusOK, reminder)
+	return httputil.Success(c, http.StatusOK, dto.NewReminderResponse(reminder))
 }
 
 // Delete 리마인더 삭제 API
 // @Summary 리마인더 삭제
-// @Description 리마인더 ID를 기반으로 해당 리마인더를 삭제합니다.
 // @Tags Reminder
 // @Produce json
 // @Security ApiKeyAuth
@@ -133,8 +129,7 @@ func (h *ReminderHandler) Delete(c echo.Context) error {
 	userID := c.Get("userID").(string)
 	id := c.Param("id")
 
-	err := h.svc.Delete(c.Request().Context(), id, userID)
-	if err != nil {
+	if err := h.svc.Delete(c.Request().Context(), id, userID); err != nil {
 		return err
 	}
 

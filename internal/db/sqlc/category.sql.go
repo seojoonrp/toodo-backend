@@ -27,7 +27,7 @@ type CreateCategoryParams struct {
 }
 
 func (q *Queries) CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error) {
-	row := q.queryRow(ctx, q.createCategoryStmt, createCategory, arg.UserID, arg.Name, arg.ColorCode)
+	row := q.db.QueryRow(ctx, createCategory, arg.UserID, arg.Name, arg.ColorCode)
 	var i Category
 	err := row.Scan(
 		&i.ID,
@@ -49,7 +49,7 @@ type DeleteCategoryParams struct {
 }
 
 func (q *Queries) DeleteCategory(ctx context.Context, arg DeleteCategoryParams) error {
-	_, err := q.exec(ctx, q.deleteCategoryStmt, deleteCategory, arg.ID, arg.UserID)
+	_, err := q.db.Exec(ctx, deleteCategory, arg.ID, arg.UserID)
 	return err
 }
 
@@ -65,7 +65,7 @@ type GetCategoryParams struct {
 }
 
 func (q *Queries) GetCategory(ctx context.Context, arg GetCategoryParams) (Category, error) {
-	row := q.queryRow(ctx, q.getCategoryStmt, getCategory, arg.ID, arg.UserID)
+	row := q.db.QueryRow(ctx, getCategory, arg.ID, arg.UserID)
 	var i Category
 	err := row.Scan(
 		&i.ID,
@@ -84,7 +84,7 @@ ORDER BY name ASC
 `
 
 func (q *Queries) ListCategoriesByUser(ctx context.Context, userID uuid.UUID) ([]Category, error) {
-	rows, err := q.query(ctx, q.listCategoriesByUserStmt, listCategoriesByUser, userID)
+	rows, err := q.db.Query(ctx, listCategoriesByUser, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -101,9 +101,6 @@ func (q *Queries) ListCategoriesByUser(ctx context.Context, userID uuid.UUID) ([
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -128,7 +125,7 @@ type UpdateCategoryParams struct {
 }
 
 func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error) {
-	row := q.queryRow(ctx, q.updateCategoryStmt, updateCategory,
+	row := q.db.QueryRow(ctx, updateCategory,
 		arg.ID,
 		arg.UserID,
 		arg.Name,

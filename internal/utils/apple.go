@@ -14,6 +14,7 @@ import (
 
 	"github.com/MicahParks/keyfunc/v3"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/seojoonrp/toodo-backend/internal/api/httputil"
 	"github.com/seojoonrp/toodo-backend/internal/config"
 )
 
@@ -34,27 +35,27 @@ func getAppleJWKS() (keyfunc.Keyfunc, error) {
 func VerifyAppleToken(identityToken string, clientID string) (jwt.MapClaims, error) {
 	k, err := getAppleJWKS()
 	if err != nil {
-		return nil, Internal(err, "FAILED_TO_FETCH_APPLE_JWKS")
+		return nil, httputil.Internal(err, "FAILED_TO_FETCH_APPLE_JWKS")
 	}
 
 	token, err := jwt.Parse(identityToken, k.Keyfunc)
 	if err != nil {
-		return nil, Internal(err, "INVALID_APPLE_TOKEN")
+		return nil, httputil.Internal(err, "INVALID_APPLE_TOKEN")
 	}
 
 	if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
 		if claims["iss"] != "https://appleid.apple.com" {
-			return nil, Unauthorized(nil, "INVALID_ISSUER")
+			return nil, httputil.Unauthorized(nil, "INVALID_ISSUER")
 		}
 
 		if claims["aud"] != clientID {
-			return nil, Unauthorized(nil, "INVALID_AUDIENCE")
+			return nil, httputil.Unauthorized(nil, "INVALID_AUDIENCE")
 		}
 
 		return claims, nil
 	}
 
-	return nil, Unauthorized(nil, "INVALID_TOKEN_CLAIMS")
+	return nil, httputil.Unauthorized(nil, "INVALID_TOKEN_CLAIMS")
 }
 
 func GenerateAppleClientSecret() (string, error) {

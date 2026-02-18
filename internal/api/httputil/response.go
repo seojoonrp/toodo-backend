@@ -1,6 +1,6 @@
-// pkg/utils/response.go
+// internal/api/httputil/response.go
 
-package utils
+package httputil
 
 import "github.com/labstack/echo/v4"
 

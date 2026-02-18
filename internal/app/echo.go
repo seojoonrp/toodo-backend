@@ -8,7 +8,8 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
-	"github.com/seojoonrp/toodo-backend/pkg/utils"
+	"github.com/seojoonrp/toodo-backend/internal/api/httputil"
+	appMiddleware "github.com/seojoonrp/toodo-backend/internal/api/middleware"
 )
 
 type CustomValidator struct {
@@ -17,7 +18,7 @@ type CustomValidator struct {
 
 func (v *CustomValidator) Validate(i interface{}) error {
 	if err := v.validator.Struct(i); err != nil {
-		return utils.BadRequest(err, "VALIDATION_ERROR")
+		return httputil.BadRequest(err, "VALIDATION_ERROR")
 	}
 	return nil
 }
@@ -27,7 +28,7 @@ func NewEchoInstance() *echo.Echo {
 
 	e.HideBanner = true
 	e.Validator = &CustomValidator{validator: validator.New()}
-	e.HTTPErrorHandler = utils.GlobalErrorHandler
+	e.HTTPErrorHandler = appMiddleware.GlobalErrorHandler
 
 	e.Use(middleware.Recover())
 	e.Use(getCustomLogger())

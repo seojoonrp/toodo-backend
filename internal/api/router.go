@@ -1,19 +1,20 @@
-// internal/handler/router.go
+// internal/api/router.go
 
-package handler
+package api
 
 import (
 	"github.com/labstack/echo/v4"
 	_ "github.com/seojoonrp/toodo-backend/docs"
-	"github.com/seojoonrp/toodo-backend/internal/middleware"
+	"github.com/seojoonrp/toodo-backend/internal/api/handler"
+	"github.com/seojoonrp/toodo-backend/internal/api/middleware"
 	echoSwagger "github.com/swaggo/echo-swagger"
 )
 
 func RegisterRoutes(
 	e *echo.Echo,
-	userHandler *UserHandler,
-	authHandler *AuthHandler,
-	reminderHandler *ReminderHandler,
+	userHandler *handler.UserHandler,
+	authHandler *handler.AuthHandler,
+	reminderHandler *handler.ReminderHandler,
 ) {
 	e.GET("/swagger/*", echoSwagger.WrapHandler)
 
